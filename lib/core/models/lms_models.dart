@@ -389,7 +389,7 @@ class LmsSyncPayload {
 class SyncedTaskCandidate {
   const SyncedTaskCandidate({
     required this.externalUid,
-    required this.courseId,
+    this.courseId,
     this.cmid,
     required this.title,
     required this.courseName,
@@ -407,7 +407,7 @@ class SyncedTaskCandidate {
   });
 
   final String externalUid;
-  final int courseId;
+  final int? courseId;
   final int? cmid;
   final String title;
   final String courseName;
