@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "id.ac.telkomuniversity.kala"
-    compileSdk = maxOf(flutter.compileSdkVersion, 35)
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
