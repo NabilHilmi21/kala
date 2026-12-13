@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -52,13 +53,24 @@ class FlutterLocalNotificationsPort implements NotificationSchedulerPort {
 
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-    const darwinSettings = DarwinInitializationSettings(
+    final darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
+      notificationCategories: <DarwinNotificationCategory>[
+        DarwinNotificationCategory(
+          'kala_deadline_actions',
+          actions: <DarwinNotificationAction>[
+            DarwinNotificationAction.plain(
+              kMarkDoneActionId,
+              'Tandai Selesai',
+            ),
+          ],
+        ),
+      ],
     );
 
-    const initSettings = InitializationSettings(
+    final initSettings = InitializationSettings(
       android: androidSettings,
       iOS: darwinSettings,
     );
@@ -102,20 +114,42 @@ class FlutterLocalNotificationsPort implements NotificationSchedulerPort {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
+      categoryIdentifier: 'kala_deadline_actions',
+    );
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: darwinDetails,
     );
 
-    await _plugin.zonedSchedule(
-      id: id,
-      scheduledDate: scheduledDate,
-      notificationDetails: const NotificationDetails(
-        android: androidDetails,
-        iOS: darwinDetails,
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      title: title,
-      body: body,
-      payload: payload,
-    );
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        title: title,
+        body: body,
+        payload: payload,
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        try {
+          await _plugin.zonedSchedule(
+            id: id,
+            scheduledDate: scheduledDate,
+            notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            title: title,
+            body: body,
+            payload: payload,
+          );
+        } on PlatformException catch (fallbackError) {
+          debugPrint('Inexact alarm scheduling failed: ${fallbackError.code}');
+        }
+      } else {
+        debugPrint('Notification scheduling failed: ${e.code}');
+      }
+    }
   }
 
   @override
@@ -321,6 +355,25 @@ class NotificationService {
       debugPrint('Failed cancelling all notifications: $e');
     }
     await _db.delete(_db.scheduledNotifications).go();
+  }
+
+  /// Cancels every scheduled OS notification for tasks in [courseId].
+  Future<void> cancelNotificationsForCourse(int courseId) async {
+    final taskIds = await _db.taskDao.getTaskIdsForCourse(courseId);
+    for (final taskId in taskIds) {
+      await cancelNotificationsForTask(taskId);
+    }
+  }
+
+  /// Schedules notifications only for upcoming tasks that currently lack scheduled rows.
+  Future<void> scheduleMissingUpcomingNotifications({DateTime? now}) async {
+    final candidates = await _db.taskDao.getUpcomingIncompleteUnmutedTasks();
+    for (final task in candidates) {
+      final existing = await _db.reminderDao.getScheduledForTask(task.id);
+      if (existing.isEmpty) {
+        await scheduleNotificationsForTask(task, now: now);
+      }
+    }
   }
 
   /// Re-evaluates all incomplete, unmuted tasks within the 30-day alarm window.

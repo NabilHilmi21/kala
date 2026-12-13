@@ -23,14 +23,20 @@ class HtmlSanitizer {
         .replaceAll('&gt;', '>')
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
-        .replaceAll('&apos;', "'");
+        .replaceAll('&apos;', "'")
+        .replaceAll('&ndash;', '–')
+        .replaceAll('&mdash;', '—');
     text = text.replaceAllMapped(_numericEntity, (m) {
       final code = int.tryParse(m.group(1)!);
-      return code == null ? m.group(0)! : String.fromCharCode(code);
+      return (code != null && code >= 0 && code <= 0x10FFFF)
+          ? String.fromCharCode(code)
+          : m.group(0)!;
     });
     text = text.replaceAllMapped(_hexEntity, (m) {
       final code = int.tryParse(m.group(1)!, radix: 16);
-      return code == null ? m.group(0)! : String.fromCharCode(code);
+      return (code != null && code >= 0 && code <= 0x10FFFF)
+          ? String.fromCharCode(code)
+          : m.group(0)!;
     });
     text = text
         .split('\n')

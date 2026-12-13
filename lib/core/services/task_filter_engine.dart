@@ -1,4 +1,5 @@
 import '../models/lms_models.dart';
+import '../utils/html_sanitizer.dart';
 
 /// Filters Moodle course payloads to remove passive materials and build
 /// normalized task candidates for local persistence and alarm scheduling.
@@ -46,15 +47,6 @@ class TaskFilterEngine {
     'duedate',
     'timeclose',
   };
-
-  static final RegExp _blockBreakPattern = RegExp(
-    r'<\s*br\s*/?>|</\s*(?:p|div|li|tr|h[1-6])\s*>',
-    caseSensitive: false,
-  );
-  static final RegExp _htmlTagPattern = RegExp(r'<[^>]+>');
-  static final RegExp _numericEntityPattern = RegExp(r'&#(\d+);');
-  static final RegExp _hexEntityPattern = RegExp(r'&#x([0-9a-fA-F]+);');
-  static final RegExp _horizontalSpacesPattern = RegExp(r'[ \t]+');
 
   /// Filters and builds task candidates across multiple course payloads.
   List<SyncedTaskCandidate> filterAndBuildAll(
@@ -352,43 +344,8 @@ class TaskFilterEngine {
   /// Strips HTML tags, decodes common entities, and normalizes whitespace.
   /// Returns `null` when [html] is `null` or blank after stripping.
   static String? stripHtml(String? html) {
-    if (html == null || html.trim().isEmpty) return null;
-
-    var text = html.replaceAll(_blockBreakPattern, '\n');
-    text = text.replaceAll(_htmlTagPattern, '');
-    text = _decodeHtmlEntities(text);
-
-    final normalizedLines = text
-        .split('\n')
-        .map((line) => line.replaceAll(_horizontalSpacesPattern, ' ').trim())
-        .where((line) => line.isNotEmpty)
-        .toList();
-
-    if (normalizedLines.isEmpty) return null;
-    return normalizedLines.join('\n');
-  }
-
-  static String _decodeHtmlEntities(String input) {
-    var result = input
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&apos;', "'")
-        .replaceAll('&ndash;', '–')
-        .replaceAll('&mdash;', '—');
-
-    result = result.replaceAllMapped(_numericEntityPattern, (match) {
-      final code = int.tryParse(match.group(1)!);
-      return code != null ? String.fromCharCode(code) : match.group(0)!;
-    });
-    result = result.replaceAllMapped(_hexEntityPattern, (match) {
-      final code = int.tryParse(match.group(1)!, radix: 16);
-      return code != null ? String.fromCharCode(code) : match.group(0)!;
-    });
-    return result;
+    final cleaned = HtmlSanitizer.toPlainText(html);
+    return cleaned.isEmpty ? null : cleaned;
   }
 
   static String? _firstNonEmpty(List<String?> values) {

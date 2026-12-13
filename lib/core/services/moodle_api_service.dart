@@ -34,24 +34,36 @@ class MoodleApiService implements LmsDataSource {
       'lib/ajax/service-nologin.php?info=tool_mobile_get_tokens_for_qr_login',
     );
 
-    final response = await _dio.post<Object?>(
-      endpoint.toString(),
-      data: [
-        {
-          'index': 0,
-          'methodname': 'tool_mobile_get_tokens_for_qr_login',
-          'args': {
-            'qrloginkey': qrLoginKey,
-            'userid': userId,
+    final Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        endpoint.toString(),
+        data: [
+          {
+            'index': 0,
+            'methodname': 'tool_mobile_get_tokens_for_qr_login',
+            'args': {
+              'qrloginkey': qrLoginKey,
+              'userid': userId,
+            },
           },
-        },
-      ],
-      options: Options(
-        contentType: Headers.jsonContentType,
-        sendTimeout: _requestTimeout,
-        receiveTimeout: _requestTimeout,
-      ),
-    );
+        ],
+        options: Options(
+          contentType: Headers.jsonContentType,
+          sendTimeout: _requestTimeout,
+          receiveTimeout: _requestTimeout,
+        ),
+      );
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        throw LmsAuthException(
+          'Kode QR login ditolak CeLOE (HTTP $statusCode).',
+          errorCode: 'http_$statusCode',
+        );
+      }
+      throw LmsSyncException('Koneksi QR login gagal (${e.type.name}).');
+    }
 
     final body = response.data;
     if (body is! List || body.isEmpty || body.first is! Map) {
@@ -177,33 +189,35 @@ class MoodleApiService implements LmsDataSource {
     required List<LmsAssignDetail> courseAssignments,
     required List<LmsQuizDetail> courseQuizzes,
   }) async {
-    final gradeItemsFuture = _fetchGradeItems(
-      baseUri: baseUri,
-      token: token,
-      courseId: course.courseId,
-      userId: userId,
-    );
-    final contentsFuture = _fetchCourseContents(
-      baseUri: baseUri,
-      token: token,
-      courseId: course.courseId,
-    );
-    final completionsFuture = _fetchCompletionStates(
-      baseUri: baseUri,
-      token: token,
-      courseId: course.courseId,
-      userId: userId,
-    );
-    final calendarFuture = _fetchCalendarEvents(
-      baseUri: baseUri,
-      token: token,
-      courseId: course.courseId,
-    );
+    final results = await Future.wait<Object>([
+      _fetchGradeItems(
+        baseUri: baseUri,
+        token: token,
+        courseId: course.courseId,
+        userId: userId,
+      ),
+      _fetchCourseContents(
+        baseUri: baseUri,
+        token: token,
+        courseId: course.courseId,
+      ),
+      _fetchCompletionStates(
+        baseUri: baseUri,
+        token: token,
+        courseId: course.courseId,
+        userId: userId,
+      ),
+      _fetchCalendarEvents(
+        baseUri: baseUri,
+        token: token,
+        courseId: course.courseId,
+      ),
+    ]);
 
-    final gradeItems = await gradeItemsFuture;
-    final modules = await contentsFuture;
-    final completions = await completionsFuture;
-    final calendarEvents = await calendarFuture;
+    final gradeItems = results[0] as List<LmsGradeItem>;
+    final modules = results[1] as List<LmsCourseModule>;
+    final completions = results[2] as List<LmsCompletionState>;
+    final calendarEvents = results[3] as List<LmsCalendarEvent>;
 
     final gradedInstancesByModule = <String, Set<int>>{};
     for (final item in gradeItems) {
@@ -221,53 +235,71 @@ class MoodleApiService implements LmsDataSource {
     final gradedAssignIds = gradedInstancesByModule['assign'] ?? const <int>{};
     final gradedQuizIds = gradedInstancesByModule['quiz'] ?? const <int>{};
 
-    final enrichedAssignments = await Future.wait(
-      courseAssignments.map((assign) async {
-        if (!gradedAssignIds.contains(assign.id)) return assign;
-        final submitted = await _isAssignSubmitted(
-          baseUri: baseUri,
-          token: token,
-          assignId: assign.id,
-          userId: userId,
-        );
-        return LmsAssignDetail(
-          id: assign.id,
-          cmid: assign.cmid,
-          courseId: assign.courseId,
-          name: assign.name,
-          intro: assign.intro,
-          dueDate: assign.dueDate,
-          cutoffDate: assign.cutoffDate,
-          grade: assign.grade,
-          isSubmitted: submitted,
-          submissionStatus: submitted ? 'submitted' : null,
-        );
-      }),
-    );
+    final enrichedAssignments = <LmsAssignDetail>[];
+    for (var i = 0; i < courseAssignments.length; i += _maxConcurrentCourses) {
+      final chunk = courseAssignments.sublist(
+        i,
+        min(i + _maxConcurrentCourses, courseAssignments.length),
+      );
+      enrichedAssignments.addAll(
+        await Future.wait(
+          chunk.map((assign) async {
+            if (!gradedAssignIds.contains(assign.id)) return assign;
+            final submitted = await _isAssignSubmitted(
+              baseUri: baseUri,
+              token: token,
+              assignId: assign.id,
+              userId: userId,
+            );
+            return LmsAssignDetail(
+              id: assign.id,
+              cmid: assign.cmid,
+              courseId: assign.courseId,
+              name: assign.name,
+              intro: assign.intro,
+              dueDate: assign.dueDate,
+              cutoffDate: assign.cutoffDate,
+              grade: assign.grade,
+              isSubmitted: submitted,
+              submissionStatus: submitted ? 'submitted' : null,
+            );
+          }),
+        ),
+      );
+    }
 
-    final enrichedQuizzes = await Future.wait(
-      courseQuizzes.map((quiz) async {
-        if (!gradedQuizIds.contains(quiz.id)) return quiz;
-        final finished = await _isQuizFinished(
-          baseUri: baseUri,
-          token: token,
-          quizId: quiz.id,
-          userId: userId,
-        );
-        return LmsQuizDetail(
-          id: quiz.id,
-          cmid: quiz.cmid,
-          courseId: quiz.courseId,
-          name: quiz.name,
-          intro: quiz.intro,
-          timeOpen: quiz.timeOpen,
-          timeClose: quiz.timeClose,
-          grade: quiz.grade,
-          isFinished: finished,
-          attemptState: finished ? 'finished' : null,
-        );
-      }),
-    );
+    final enrichedQuizzes = <LmsQuizDetail>[];
+    for (var i = 0; i < courseQuizzes.length; i += _maxConcurrentCourses) {
+      final chunk = courseQuizzes.sublist(
+        i,
+        min(i + _maxConcurrentCourses, courseQuizzes.length),
+      );
+      enrichedQuizzes.addAll(
+        await Future.wait(
+          chunk.map((quiz) async {
+            if (!gradedQuizIds.contains(quiz.id)) return quiz;
+            final finished = await _isQuizFinished(
+              baseUri: baseUri,
+              token: token,
+              quizId: quiz.id,
+              userId: userId,
+            );
+            return LmsQuizDetail(
+              id: quiz.id,
+              cmid: quiz.cmid,
+              courseId: quiz.courseId,
+              name: quiz.name,
+              intro: quiz.intro,
+              timeOpen: quiz.timeOpen,
+              timeClose: quiz.timeClose,
+              grade: quiz.grade,
+              isFinished: finished,
+              attemptState: finished ? 'finished' : null,
+            );
+          }),
+        ),
+      );
+    }
 
     return LmsSyncPayload(
       course: course,

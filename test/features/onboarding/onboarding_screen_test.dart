@@ -43,6 +43,10 @@ void main() {
     when(() => storage.setOnboardingCompleted(any()))
         .thenAnswer((_) async {});
     when(() => storage.getAuthMode()).thenAnswer((_) async => null);
+    when(() => storage.getWsToken()).thenAnswer((_) async => null);
+    when(() => storage.getPrivateToken()).thenAnswer((_) async => null);
+    when(() => storage.getSiteUrl()).thenAnswer((_) async => null);
+    when(() => storage.getIcalUrl()).thenAnswer((_) async => null);
     when(() => storage.setAuthMode(any())).thenAnswer((_) async {});
     when(() => storage.setWsToken(any())).thenAnswer((_) async {});
     when(() => storage.setPrivateToken(any())).thenAnswer((_) async {});

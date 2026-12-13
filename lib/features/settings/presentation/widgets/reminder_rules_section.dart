@@ -218,10 +218,17 @@ class _AddReminderRuleDialogState extends State<_AddReminderRuleDialog> {
 
     final offsetMinutes = amount * _unit.multiplier;
     final label = 'H-$amount ${_unit.label}';
-    await widget.onSave(offsetMinutes, label);
-
-    if (!mounted) return;
-    Navigator.of(context).pop();
+    try {
+      await widget.onSave(offsetMinutes, label);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   @override

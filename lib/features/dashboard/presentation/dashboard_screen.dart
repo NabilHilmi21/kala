@@ -96,6 +96,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       action: SnackBarAction(
         label: 'Urungkan',
         onPressed: () {
+          if (!mounted) return;
           unawaited(_applyCompletionState(task.id, !completed));
         },
       ),
@@ -168,6 +169,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final logsAsync = ref.watch(recentSyncLogsProvider);
 
     final courses = coursesAsync.asData?.value ?? const <Course>[];
+    final effectiveCourseId = _selectedCourseId != null &&
+            courses.any((c) => c.courseId == _selectedCourseId)
+        ? _selectedCourseId
+        : null;
+    if (_selectedCourseId != null &&
+        coursesAsync.hasValue &&
+        effectiveCourseId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _selectedCourseId != null) {
+          setState(() => _selectedCourseId = null);
+        }
+      });
+    }
     final logs = logsAsync.asData?.value ?? const <SyncLog>[];
     final lastLog = logs.isNotEmpty ? logs.first : null;
 
@@ -390,7 +404,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     critical.sort(compareByDeadline);
     upcoming.sort(compareByDeadline);
     later.sort(compareByDeadline);
-    noDueDate.sort((a, b) => a.title.compareTo(b.title));
+    noDueDate.sort(
+      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+    );
 
     final colors = context.kalaColors;
     final groups = <_TaskGroup>[

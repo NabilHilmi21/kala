@@ -51,6 +51,10 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
     });
 
     final storage = ref.read(secureStorageProvider);
+    final prevWsToken = await storage.getWsToken();
+    final prevPrivateToken = await storage.getPrivateToken();
+    final prevSiteUrl = await storage.getSiteUrl();
+    final prevAuthMode = await storage.getAuthMode();
     try {
       String siteUrl = MoodleAuthParser.defaultCeloeBaseUrl;
       String wsToken;
@@ -98,21 +102,39 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
         });
       }
     } on LmsAuthException catch (e) {
-      await _clearCredentials(storage);
+      await _restoreCredentials(
+        storage,
+        prevWsToken,
+        prevPrivateToken,
+        prevSiteUrl,
+        prevAuthMode,
+      );
       if (mounted) {
         setState(() {
           _errorMessage = e.message;
         });
       }
     } on LmsSyncException catch (e) {
-      await _clearCredentials(storage);
+      await _restoreCredentials(
+        storage,
+        prevWsToken,
+        prevPrivateToken,
+        prevSiteUrl,
+        prevAuthMode,
+      );
       if (mounted) {
         setState(() {
           _errorMessage = e.message;
         });
       }
     } catch (_) {
-      await _clearCredentials(storage);
+      await _restoreCredentials(
+        storage,
+        prevWsToken,
+        prevPrivateToken,
+        prevSiteUrl,
+        prevAuthMode,
+      );
       if (mounted) {
         setState(() {
           _errorMessage = 'Validasi token gagal. Periksa koneksi dan coba lagi.';
@@ -127,10 +149,17 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
     }
   }
 
-  Future<void> _clearCredentials(SecureStorageService storage) async {
-    await storage.setWsToken(null);
-    await storage.setPrivateToken(null);
-    await storage.setAuthMode(null);
+  Future<void> _restoreCredentials(
+    SecureStorageService storage,
+    String? prevWsToken,
+    String? prevPrivateToken,
+    String? prevSiteUrl,
+    String? prevAuthMode,
+  ) async {
+    await storage.setWsToken(prevWsToken);
+    await storage.setPrivateToken(prevPrivateToken);
+    await storage.setSiteUrl(prevSiteUrl);
+    await storage.setAuthMode(prevAuthMode);
   }
 
   @override

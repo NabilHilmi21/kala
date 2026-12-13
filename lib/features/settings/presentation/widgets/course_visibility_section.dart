@@ -77,10 +77,20 @@ class CourseVisibilitySection extends ConsumerWidget {
                             ? Text(courses[i].shortname)
                             : null,
                         onChanged: (visible) async {
+                          final courseId = courses[i].courseId;
                           await ref
                               .read(appDatabaseProvider)
                               .courseDao
-                              .setCourseHidden(courses[i].courseId, !visible);
+                              .setCourseHidden(courseId, !visible);
+                          final notifications =
+                              ref.read(notificationServiceProvider);
+                          if (!visible) {
+                            await notifications
+                                .cancelNotificationsForCourse(courseId);
+                          } else {
+                            await notifications
+                                .rescheduleAllUpcomingNotifications();
+                          }
                         },
                       ),
                       if (i < courses.length - 1) const Divider(),

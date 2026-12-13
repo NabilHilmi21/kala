@@ -139,6 +139,13 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
     return (delete(tasks)..where((t) => t.id.equals(id))).go();
   }
 
+  Future<List<int>> getTaskIdsForCourse(int courseId) async {
+    final rows = await (select(tasks)
+          ..where((t) => t.courseId.equals(courseId)))
+        .get();
+    return rows.map((t) => t.id).toList(growable: false);
+  }
+
   Future<void> deleteSyncedTasksBySource(String source) {
     return (delete(tasks)..where((t) => t.source.equals(source))).go();
   }

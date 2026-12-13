@@ -140,4 +140,21 @@ END:VCALENDAR
     expect(events[2].description, isNull);
     expect(events[2].deadline, tz.TZDateTime(jakarta, 2026, 12, 30, 17, 0, 0));
   });
+
+  test('handles quoted colons in parameters and missing UID/SUMMARY fallbacks',
+      () {
+    const ics = '''BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+DTEND;TZID="Asia/Jakarta":20261220T213000
+DESCRIPTION;ALTREP="https://lms.telkomuniversity.ac.id/mod/assign/view.php?id=1":Cek portal
+END:VEVENT
+END:VCALENDAR''';
+
+    final events = parser.parse(ics);
+    expect(events, hasLength(1));
+    expect(events.first.uid, startsWith('gen-'));
+    expect(events.first.summary, 'Aktivitas Kalender');
+    expect(events.first.description, 'Cek portal');
+  });
 }

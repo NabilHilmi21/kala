@@ -10,7 +10,6 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/countdown_formatter.dart';
-import '../../../core/utils/html_sanitizer.dart';
 import '../../manual_task/presentation/manual_task_form_screen.dart';
 
 /// Displays full task metadata, grade/LMS status, local target deadline,
@@ -314,7 +313,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
         final isManual = task.source == 'MANUAL';
         final validUri = _validHttpsUri(task.activityUrl);
-        final plainDescription = HtmlSanitizer.toPlainText(task.description);
+        final plainDescription = (task.description ?? '').trim();
         final showStatusCard = !isManual ||
             task.isGraded ||
             task.lmsStatus != null ||

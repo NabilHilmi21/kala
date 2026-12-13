@@ -269,7 +269,7 @@ void main() {
             userVisible: false,
             availabilityInfo:
                 'Not available unless: <ul><li>The activity <strong>Pre-Test</strong> is marked complete &amp; passed</li></ul>',
-            description: '<p>Kerjakan di <b>VPL</b><br/>Format: &quot;ZIP&quot; &nbsp; maksimal 5MB.</p>',
+            description: '<p>Kerjakan di <b>VPL</b><br/>Format: &quot;ZIP&quot; &nbsp; maksimal 5MB &#9999999;.</p>',
           ),
           LmsCourseModule(
             id: 22,
@@ -331,7 +331,10 @@ void main() {
       expect(locked.lockReason, isNot(contains('<')));
       expect(locked.lockReason, contains('Pre-Test'));
       expect(locked.lockReason, contains('& passed'));
-      expect(locked.description, 'Kerjakan di VPL\nFormat: "ZIP" maksimal 5MB.');
+      expect(
+        locked.description,
+        'Kerjakan di VPL\nFormat: "ZIP" maksimal 5MB &#9999999;.',
+      );
 
       final graded = byUid['moodle:101:quiz:22']!;
       expect(graded.lmsStatus, 'graded');

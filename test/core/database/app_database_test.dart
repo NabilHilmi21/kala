@@ -112,5 +112,10 @@ void main() {
 
     await db.courseDao.setCourseHidden(77, false);
     expect(await db.taskDao.watchVisibleTasks().first, hasLength(1));
+
+    await db.clearUserData();
+    expect(await db.taskDao.watchVisibleTasks().first, isEmpty);
+    expect(await db.courseDao.watchAllCourses().first, isEmpty);
+    expect(await db.reminderDao.getEnabledRules(), hasLength(3));
   });
 }

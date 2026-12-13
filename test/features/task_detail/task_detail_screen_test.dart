@@ -199,7 +199,7 @@ void main() {
           courseName: 'Pemrograman Berorientasi Objek',
           moduleType: 'quiz',
           description: const Value(
-            '<p>Kerjakan tugas ini sebelum batas waktu.</p>',
+            'Kerjakan tugas ini sebelum batas waktu.',
           ),
           activityUrl: const Value('https://lms.telkomuniversity.ac.id/mod/quiz/view.php?id=88'),
           deadline: Value(now.add(const Duration(days: 2))),

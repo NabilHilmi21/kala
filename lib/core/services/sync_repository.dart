@@ -54,7 +54,7 @@ class SyncRepository {
         await _upsertTask(candidate, currentUtc);
       }
 
-      await _notificationService.rescheduleAllUpcomingNotifications(
+      await _notificationService.scheduleMissingUpcomingNotifications(
         now: currentUtc,
       );
 
@@ -133,10 +133,14 @@ class SyncRepository {
 
     final existingDeadline = existing.deadline?.toUtc();
     final deadlineChanged = existingDeadline != normalizedDeadline;
-    final reopenedOrExtended = normalizedDeadline != null &&
+    final extended = normalizedDeadline != null &&
         (existingDeadline == null ||
             normalizedDeadline.isAfter(existingDeadline)) &&
         normalizedDeadline.isAfter(nowUtc);
+    final reopenedStatus =
+        (existing.lmsStatus == 'submitted' || existing.lmsStatus == 'graded') &&
+            candidate.lmsStatus == 'pending';
+    final reopenedOrExtended = extended || reopenedStatus;
 
     final nextCompleted = candidate.isAutoCompleted
         ? true

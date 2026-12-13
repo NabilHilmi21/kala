@@ -51,6 +51,8 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
     });
 
     final storage = ref.read(secureStorageProvider);
+    final prevIcalUrl = await storage.getIcalUrl();
+    final prevAuthMode = await storage.getAuthMode();
     try {
       await ref.read(icalDataSourceProvider).validateFeedUrl(url);
       await storage.setIcalUrl(url);
@@ -62,21 +64,21 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
         Navigator.of(context).pop<bool>(true);
       }
     } on LmsAuthException catch (e) {
-      await _clearIcalCredentials(storage);
+      await _restoreIcalCredentials(storage, prevIcalUrl, prevAuthMode);
       if (mounted) {
         setState(() {
           _errorMessage = e.message;
         });
       }
     } on LmsSyncException catch (e) {
-      await _clearIcalCredentials(storage);
+      await _restoreIcalCredentials(storage, prevIcalUrl, prevAuthMode);
       if (mounted) {
         setState(() {
           _errorMessage = e.message;
         });
       }
     } catch (_) {
-      await _clearIcalCredentials(storage);
+      await _restoreIcalCredentials(storage, prevIcalUrl, prevAuthMode);
       if (mounted) {
         setState(() {
           _errorMessage =
@@ -92,9 +94,13 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
     }
   }
 
-  Future<void> _clearIcalCredentials(SecureStorageService storage) async {
-    await storage.setIcalUrl(null);
-    await storage.setAuthMode(null);
+  Future<void> _restoreIcalCredentials(
+    SecureStorageService storage,
+    String? prevIcalUrl,
+    String? prevAuthMode,
+  ) async {
+    await storage.setIcalUrl(prevIcalUrl);
+    await storage.setAuthMode(prevAuthMode);
   }
 
   @override

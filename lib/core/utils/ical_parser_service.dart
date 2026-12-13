@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -158,7 +161,7 @@ class IcalParserService {
   }
 
   static _ContentLine? _parseContentLine(String line) {
-    final colonIndex = line.indexOf(':');
+    final colonIndex = _findUnquotedColon(line);
     if (colonIndex <= 0) return null;
 
     final header = line.substring(0, colonIndex);
@@ -183,6 +186,19 @@ class IcalParserService {
     }
 
     return _ContentLine(name: name, params: params, value: value);
+  }
+
+  static int _findUnquotedColon(String line) {
+    var inQuotes = false;
+    for (var i = 0; i < line.length; i++) {
+      final ch = line[i];
+      if (ch == '"') {
+        inQuotes = !inQuotes;
+      } else if (ch == ':' && !inQuotes) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   static String _unescapeText(String input) {
@@ -289,9 +305,17 @@ class _MutableEvent {
     final deadline = dtEnd ?? dtStart;
     if (deadline == null) return null;
 
+    final rawSummary = (summary ?? '').trim();
+    final effectiveSummary =
+        rawSummary.isNotEmpty ? rawSummary : 'Aktivitas Kalender';
+    final rawUid = (uid ?? '').trim();
+    final effectiveUid = rawUid.isNotEmpty
+        ? rawUid
+        : 'gen-${sha256.convert(utf8.encode('$effectiveSummary|${deadline.toUtc().toIso8601String()}')).toString().substring(0, 16)}';
+
     return IcalEvent(
-      uid: uid ?? '',
-      summary: summary ?? '',
+      uid: effectiveUid,
+      summary: effectiveSummary,
       description: description,
       categories: categories,
       dtStart: dtStart,
