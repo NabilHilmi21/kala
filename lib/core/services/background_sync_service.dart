@@ -24,7 +24,13 @@ void kalaCallbackDispatcher() {
       final onboarded = await storage.getOnboardingCompleted();
       if (!onboarded) return true;
 
-      final dio = Dio();
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
       final notificationService = NotificationService(db: db);
       await notificationService.initialize();
 

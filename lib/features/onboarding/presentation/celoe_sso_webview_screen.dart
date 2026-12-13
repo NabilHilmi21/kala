@@ -80,10 +80,14 @@ class _CeloeSsoWebViewScreenState extends State<CeloeSsoWebViewScreen> {
   NavigationDecision _handleNavigationRequest(NavigationRequest request) {
     final normalizedUrl = request.url.trim().toLowerCase();
     if (!normalizedUrl.startsWith('moodlemobile://')) {
-      return NavigationDecision.navigate;
+      final uri = Uri.tryParse(request.url.trim());
+      final scheme = uri?.scheme.toLowerCase();
+      return scheme == 'https'
+          ? NavigationDecision.navigate
+          : NavigationDecision.prevent;
     }
 
-    if (_hasCompleted) {
+    if (!request.isMainFrame || _hasCompleted) {
       return NavigationDecision.prevent;
     }
 

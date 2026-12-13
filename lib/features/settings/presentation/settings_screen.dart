@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
@@ -275,8 +276,18 @@ class _AccountSourceSection extends ConsumerWidget {
 
     if (confirmed != true) return;
 
+    try {
+      await WebViewCookieManager().clearCookies();
+    } catch (_) {
+      // WebView platform implementation may be absent in unit/widget tests.
+    }
+    await ref.read(notificationServiceProvider).cancelAllNotifications();
+    await ref.read(appDatabaseProvider).clearUserData();
     await ref.read(secureStorageProvider).clearAll();
     await ref.read(backgroundSyncServiceProvider).cancelAll();
+    ref.invalidate(authModeProvider);
+    ref.invalidate(syncIntervalProvider);
+    ref.invalidate(includeUngradedPracticeProvider);
     await ref.read(onboardingCompletedProvider.notifier).setCompleted(false);
     onSignedOut();
   }

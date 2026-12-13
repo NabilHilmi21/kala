@@ -313,6 +313,16 @@ class NotificationService {
     await _db.reminderDao.deleteScheduledForTask(taskId);
   }
 
+  /// Cancels every scheduled OS notification across the entire app.
+  Future<void> cancelAllNotifications() async {
+    try {
+      await _scheduler.cancelAll();
+    } catch (e) {
+      debugPrint('Failed cancelling all notifications: $e');
+    }
+    await _db.delete(_db.scheduledNotifications).go();
+  }
+
   /// Re-evaluates all incomplete, unmuted tasks within the 30-day alarm window.
   Future<void> rescheduleAllUpcomingNotifications({DateTime? now}) async {
     final candidates = await _db.taskDao.getUpcomingIncompleteUnmutedTasks();

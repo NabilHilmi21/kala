@@ -20,7 +20,13 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 });
 
 final dioProvider = Provider<Dio>((ref) {
-  return Dio();
+  return Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
 });
 
 final moodleApiProvider = Provider<MoodleApiService>((ref) {

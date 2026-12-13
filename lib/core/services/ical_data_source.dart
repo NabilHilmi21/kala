@@ -18,6 +18,7 @@ class IcalDataSource implements LmsDataSource {
   final IcalParserService _parser;
 
   static const Duration _requestTimeout = Duration(seconds: 15);
+  static const int _maxIcalBytes = 5 * 1024 * 1024;
 
   /// Validates an `.ics` calendar URL before saving it in onboarding/settings.
   Future<void> validateFeedUrl(String rawUrl) async {
@@ -60,9 +61,9 @@ class IcalDataSource implements LmsDataSource {
   Future<List<IcalEvent>> _downloadAndParse(String rawUrl) async {
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null ||
-        (uri.scheme.toLowerCase() != 'https' &&
-            uri.scheme.toLowerCase() != 'http')) {
-      throw const LmsSyncException('Format URL kalender iCal tidak valid.');
+        uri.host.isEmpty ||
+        uri.scheme.toLowerCase() != 'https') {
+      throw const LmsSyncException('URL kalender iCal wajib menggunakan HTTPS.');
     }
 
     try {
@@ -75,6 +76,9 @@ class IcalDataSource implements LmsDataSource {
         ),
       );
       final body = response.data ?? '';
+      if (body.length > _maxIcalBytes) {
+        throw const LmsSyncException('Ukuran feed iCal melebihi batas 5 MB.');
+      }
       if (!body.trimLeft().startsWith('BEGIN:VCALENDAR')) {
         throw const LmsSyncException(
           'Respons bukan file kalender iCal yang valid (tidak diawali BEGIN:VCALENDAR).',

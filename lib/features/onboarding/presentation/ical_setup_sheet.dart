@@ -34,10 +34,8 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
     }
     final uri = Uri.tryParse(trimmed);
     final scheme = uri?.scheme.toLowerCase();
-    if (uri == null ||
-        uri.host.isEmpty ||
-        (scheme != 'https' && scheme != 'http')) {
-      return 'URL harus diawali https:// atau http://.';
+    if (uri == null || uri.host.isEmpty || scheme != 'https') {
+      return 'URL wajib diawali https://.';
     }
     return null;
   }

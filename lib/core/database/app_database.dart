@@ -49,6 +49,16 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Removes all user-scoped LMS and manual records while keeping global reminder rules.
+  Future<void> clearUserData() async {
+    await transaction(() async {
+      await delete(scheduledNotifications).go();
+      await delete(tasks).go();
+      await delete(courses).go();
+      await delete(syncLogs).go();
+    });
+  }
+
   static QueryExecutor _openConnection() {
     return driftDatabase(
       name: 'kala_db',

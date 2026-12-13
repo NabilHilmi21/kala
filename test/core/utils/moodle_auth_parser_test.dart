@@ -236,6 +236,13 @@ void main() {
 
       expect(
         () => MoodleAuthParser.parseQrLoginUrl(
+          'moodlemobile://http://lms.telkomuniversity.ac.id/?qrlogin=abc&userid=1',
+        ),
+        throwsFormatException,
+      );
+
+      expect(
+        () => MoodleAuthParser.parseQrLoginUrl(
           'moodlemobile://https://lms.telkomuniversity.ac.id/',
         ),
         throwsFormatException,

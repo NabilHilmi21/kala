@@ -200,8 +200,8 @@ abstract final class MoodleAuthParser {
     }
 
     final lowerRest = rest.toLowerCase();
-    if (!lowerRest.startsWith('https://') && !lowerRest.startsWith('http://')) {
-      throw const FormatException('Unsupported Moodle QR login URL format.');
+    if (!lowerRest.startsWith('https://')) {
+      throw const FormatException('Moodle QR login URL must use HTTPS.');
     }
 
     final innerUri = Uri.tryParse(rest);
@@ -283,8 +283,8 @@ abstract final class MoodleAuthParser {
     final String urlDecoded;
     try {
       urlDecoded = Uri.decodeComponent(rawEncoded).trim();
-    } on ArgumentError catch (e) {
-      throw FormatException('Invalid URL encoding in token payload: $e');
+    } on ArgumentError {
+      throw const FormatException('Invalid URL encoding in token payload.');
     }
 
     if (urlDecoded.isEmpty) {
@@ -331,10 +331,9 @@ abstract final class MoodleAuthParser {
     final trimmed = siteUrl.trim().replaceAll(RegExp(r'/+$'), '');
     final parsed = Uri.tryParse(trimmed);
     if (parsed == null ||
-        (parsed.scheme.toLowerCase() != 'http' &&
-            parsed.scheme.toLowerCase() != 'https') ||
+        parsed.scheme.toLowerCase() != 'https' ||
         parsed.host.isEmpty) {
-      throw const FormatException('Invalid Moodle site URL.');
+      throw const FormatException('Moodle site URL must use HTTPS.');
     }
     return _normalizeParsedUriOriginAndPath(parsed);
   }
