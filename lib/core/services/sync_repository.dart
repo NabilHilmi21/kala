@@ -1,0 +1,176 @@
+import 'package:drift/drift.dart';
+
+import '../database/app_database.dart';
+import '../models/lms_models.dart';
+import 'ical_data_source.dart';
+import 'lms_data_source.dart';
+import 'moodle_api_service.dart';
+import 'notification_service.dart';
+import 'secure_storage_service.dart';
+
+/// Orchestrates LMS sync, Drift upsert, auto-completion, and alarm rescheduling.
+class SyncRepository {
+  SyncRepository({
+    required this._db,
+    required this._storage,
+    required this._moodleApi,
+    required this._icalSource,
+    required this._notificationService,
+  });
+
+  final AppDatabase _db;
+  final SecureStorageService _storage;
+  final MoodleApiService _moodleApi;
+  final IcalDataSource _icalSource;
+  final NotificationService _notificationService;
+
+  /// Runs a full sync using the configured source (`API` or `ICAL`).
+  Future<int> syncNow({DateTime? now}) async {
+    final currentUtc = (now ?? DateTime.now()).toUtc();
+    final mode = await _storage.getAuthMode();
+    final LmsDataSource activeSource =
+        mode == SecureStorageService.authModeIcal ? _icalSource : _moodleApi;
+
+    try {
+      final hiddenCourseIds = await _db.courseDao.getHiddenCourseIds();
+      final includeUngraded = await _storage.getIncludeUngradedPractice();
+
+      final payload = await activeSource.fetchCoursesAndTasks(
+        hiddenCourseIds: hiddenCourseIds,
+        includeUngradedPractice: includeUngraded,
+      );
+
+      for (final course in payload.courses) {
+        await _db.courseDao.upsertCourse(
+          courseId: course.courseId,
+          fullname: course.fullname,
+          shortname: course.shortname,
+          endDate: course.endDate,
+          updatedAt: currentUtc,
+        );
+      }
+
+      for (final candidate in payload.tasks) {
+        await _upsertTask(candidate, currentUtc);
+      }
+
+      await _notificationService.rescheduleAllUpcomingNotifications(
+        now: currentUtc,
+      );
+
+      await _db.syncLogDao.insertLog(
+        syncedAt: currentUtc,
+        status: 'SUCCESS',
+        tasksFound: payload.tasks.length,
+      );
+      return payload.tasks.length;
+    } on LmsAuthException catch (e) {
+      await _db.syncLogDao.insertLog(
+        syncedAt: currentUtc,
+        status: 'FAILED',
+        errorMessage: e.message,
+      );
+      rethrow;
+    } on LmsSyncException catch (e) {
+      await _db.syncLogDao.insertLog(
+        syncedAt: currentUtc,
+        status: 'FAILED',
+        errorMessage: e.message,
+      );
+      rethrow;
+    } catch (_) {
+      await _db.syncLogDao.insertLog(
+        syncedAt: currentUtc,
+        status: 'FAILED',
+        errorMessage: 'Sinkronisasi gagal karena kesalahan tidak terduga.',
+      );
+      throw const LmsSyncException(
+        'Sinkronisasi gagal karena kesalahan tidak terduga.',
+      );
+    }
+  }
+
+  Future<void> _upsertTask(
+    SyncedTaskCandidate candidate,
+    DateTime nowUtc,
+  ) async {
+    final existing =
+        await _db.taskDao.findByExternalUid(candidate.externalUid);
+    final normalizedDeadline = candidate.deadline?.toUtc();
+
+    if (existing == null) {
+      final inserted = await _db.taskDao.insertTask(
+        TasksCompanion.insert(
+          externalUid: Value(candidate.externalUid),
+          courseId: Value(candidate.courseId),
+          cmid: Value(candidate.cmid),
+          title: candidate.title,
+          courseName: candidate.courseName,
+          moduleType: candidate.moduleType,
+          description: Value(candidate.description),
+          activityUrl: Value(candidate.activityUrl),
+          deadline: Value(normalizedDeadline),
+          source: candidate.source,
+          isGraded: Value(candidate.isGraded),
+          gradeMax: Value(candidate.gradeMax),
+          gradeRaw: Value(candidate.gradeRaw),
+          lmsStatus: Value(candidate.lmsStatus),
+          lockReason: Value(candidate.lockReason),
+          isCompleted: Value(candidate.isAutoCompleted),
+          createdAt: nowUtc,
+          updatedAt: nowUtc,
+        ),
+      );
+
+      if (!candidate.isAutoCompleted) {
+        await _notificationService.scheduleNotificationsForTask(
+          inserted,
+          now: nowUtc,
+        );
+      }
+      return;
+    }
+
+    final existingDeadline = existing.deadline?.toUtc();
+    final deadlineChanged = existingDeadline != normalizedDeadline;
+    final reopenedOrExtended = normalizedDeadline != null &&
+        (existingDeadline == null ||
+            normalizedDeadline.isAfter(existingDeadline)) &&
+        normalizedDeadline.isAfter(nowUtc);
+
+    final nextCompleted = candidate.isAutoCompleted
+        ? true
+        : (existing.isCompleted && !reopenedOrExtended);
+
+    final updated = await _db.taskDao.updateTaskById(
+      existing.id,
+      TasksCompanion(
+        courseId: Value(candidate.courseId),
+        cmid: Value(candidate.cmid),
+        title: Value(candidate.title),
+        courseName: Value(candidate.courseName),
+        moduleType: Value(candidate.moduleType),
+        description: Value(candidate.description),
+        activityUrl: Value(candidate.activityUrl),
+        deadline: Value(normalizedDeadline),
+        source: Value(candidate.source),
+        isGraded: Value(candidate.isGraded),
+        gradeMax: Value(candidate.gradeMax),
+        gradeRaw: Value(candidate.gradeRaw),
+        lmsStatus: Value(candidate.lmsStatus),
+        lockReason: Value(candidate.lockReason),
+        isCompleted: Value(nextCompleted),
+        updatedAt: Value(nowUtc),
+      ),
+    );
+
+    if (nextCompleted) {
+      await _notificationService.cancelNotificationsForTask(updated.id);
+    } else if (deadlineChanged) {
+      await _notificationService.scheduleNotificationsForTask(
+        updated,
+        now: nowUtc,
+      );
+    }
+  }
+}
