@@ -302,7 +302,7 @@ class _AccountSourceSection extends ConsumerWidget {
       error: (_, _) => 'Tidak diketahui',
       data: (mode) {
         if (mode == SecureStorageService.authModeIcal) {
-          return 'Feed iCal';
+          return 'Feed Kalender (.ics)';
         }
         if (mode == SecureStorageService.authModeApi) {
           return 'CeLOE API';
@@ -318,7 +318,7 @@ class _AccountSourceSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Akun & Sumber Data',
+              'Akun dan sumber data',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -355,13 +355,13 @@ class _AccountSourceSection extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: onReconnectSso,
               icon: const Icon(Icons.login_outlined),
-              label: const Text('Login Ulang SSO CeLOE'),
+              label: const Text('Login ulang SSO'),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: onSwitchToIcal,
               icon: const Icon(Icons.calendar_month_outlined),
-              label: const Text('Gunakan Feed iCal'),
+              label: const Text('Gunakan Feed Kalender (.ics)'),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -371,7 +371,7 @@ class _AccountSourceSection extends ConsumerWidget {
                 side: BorderSide(color: theme.colorScheme.error),
               ),
               icon: const Icon(Icons.logout_outlined),
-              label: const Text('Keluar & Hapus Kredensial'),
+              label: const Text('Keluar dan hapus kredensial'),
             ),
           ],
         ),

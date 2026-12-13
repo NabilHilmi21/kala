@@ -26,7 +26,7 @@ class CourseVisibilitySection extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Mata kuliah nonaktif disembunyikan dari Beranda dan dilewati saat sinkronisasi.',
+              'Mata kuliah nonaktif disembunyikan dari Dashboard dan dilewati saat sinkronisasi.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

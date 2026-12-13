@@ -274,7 +274,7 @@ void main() {
     expect(hiddenIds, contains(101));
 
     // Verify sync log & account section render and sign out clears state.
-    final signOutButton = find.text('Keluar & Hapus Kredensial');
+    final signOutButton = find.text('Keluar dan hapus kredensial');
     await tester.scrollUntilVisible(
       signOutButton,
       300,

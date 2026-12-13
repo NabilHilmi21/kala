@@ -47,7 +47,7 @@ class DashboardFilterBar extends StatelessWidget {
               _buildChip(
                 theme: theme,
                 colors: colors,
-                label: 'Semua Matkul',
+                label: 'Semua Mata Kuliah',
                 selected: selectedCourseId == null,
                 onSelected: (_) => onCourseSelected(null),
               ),

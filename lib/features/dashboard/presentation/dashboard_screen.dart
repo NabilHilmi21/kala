@@ -341,7 +341,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             : 'Tidak ada tugas terlewat.',
         emptySubtitle: _hasActiveFilter
             ? null
-            : 'Semua tugas dengan tenggat masih terkendali.',
+            : 'Belum ada tugas yang melewati tenggat.',
       );
     }
     return _buildFlatTab(
