@@ -77,10 +77,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk dengan SSO CeLOE'), findsOneWidget);
-    expect(find.text('Masuk dengan Token atau QR'), findsOneWidget);
-    expect(find.text('Gunakan kalender (.ics)'), findsOneWidget);
+    expect(find.text('Token / QR'), findsOneWidget);
+    expect(find.text('Kalender .ics'), findsOneWidget);
     expect(
-      find.text('Tugas dan kuis CeLOE di satu tempat.'),
+      find.text('Pantau semua tenggat CeLOE.'),
       findsOneWidget,
     );
   });
@@ -89,7 +89,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR'));
+    await tester.tap(find.text('Token / QR'));
     await tester.pumpAndSettle();
 
     expect(find.byType(TokenSetupSheet), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR'));
+    await tester.tap(find.text('Token / QR'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), qrUrl);
@@ -142,7 +142,7 @@ void main() {
     verify(() => syncRepo.syncNow()).called(1);
 
     expect(find.byType(TokenSetupSheet), findsNothing);
-    expect(find.text('Izin pengingat'), findsOneWidget);
+    expect(find.text('Aktifkan pengingat'), findsOneWidget);
     expect(find.text('Aktifkan izin'), findsOneWidget);
     expect(find.text('Buka Kala'), findsOneWidget);
   });
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR'));
+    await tester.tap(find.text('Token / QR'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), 'bad_token_abc');
@@ -174,7 +174,7 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Gunakan kalender (.ics)'));
+    await tester.tap(find.text('Kalender .ics'));
     await tester.pumpAndSettle();
 
     expect(find.byType(IcalSetupSheet), findsOneWidget);
@@ -208,7 +208,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Gunakan kalender (.ics)'));
+    await tester.tap(find.text('Kalender .ics'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), icsUrl);
