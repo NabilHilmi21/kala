@@ -30,31 +30,31 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
   final Color border;
 
   static const light = KalaSemanticColors(
-    critical: Color(0xFFDC2626),
-    criticalSurface: Color(0xFFFEF2F2),
-    upcoming: Color(0xFFD97706),
-    upcomingSurface: Color(0xFFFFFBEB),
-    later: Color(0xFF0F766E),
-    laterSurface: Color(0xFFF0FDFA),
-    noDueDate: Color(0xFF475569),
-    noDueDateSurface: Color(0xFFF1F5F9),
-    success: Color(0xFF15803D),
-    successSurface: Color(0xFFF0FDF4),
-    border: Color(0xFFE2E8F0),
+    critical: Color(0xFFB3261E),
+    criticalSurface: Color(0xFFFCEEEE),
+    upcoming: Color(0xFF9A5B00),
+    upcomingSurface: Color(0xFFFEF3DC),
+    later: Color(0xFF0E6B5E),
+    laterSurface: Color(0xFFE6F5F2),
+    noDueDate: Color(0xFF535B66),
+    noDueDateSurface: Color(0xFFECEEF2),
+    success: Color(0xFF146C2E),
+    successSurface: Color(0xFFE7F6EC),
+    border: Color(0xFFE5E7EB),
   );
 
   static const dark = KalaSemanticColors(
-    critical: Color(0xFFF87171),
-    criticalSurface: Color(0xFF2B1418),
-    upcoming: Color(0xFFFBBF24),
-    upcomingSurface: Color(0xFF281F11),
-    later: Color(0xFF2DD4BF),
-    laterSurface: Color(0xFF102624),
-    noDueDate: Color(0xFF94A3B8),
-    noDueDateSurface: Color(0xFF1E2430),
-    success: Color(0xFF4ADE80),
-    successSurface: Color(0xFF10261A),
-    border: Color(0xFF262C38),
+    critical: Color(0xFFF2B8B5),
+    criticalSurface: Color(0xFF3E1919),
+    upcoming: Color(0xFFFFD68A),
+    upcomingSurface: Color(0xFF362811),
+    later: Color(0xFF83D5C7),
+    laterSurface: Color(0xFF12302B),
+    noDueDate: Color(0xFFB5BDC8),
+    noDueDateSurface: Color(0xFF252932),
+    success: Color(0xFF8DE0A5),
+    successSurface: Color(0xFF132E1C),
+    border: Color(0xFF2D313A),
   );
 
   @override
@@ -109,29 +109,33 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
   }
 }
 
-/// Restrained crimson-and-neutral mobile theme for Kala.
+/// Clean Material 3 theme for Kala with generous spacing and rounded surfaces.
 class AppTheme {
   const AppTheme._();
 
-  static const Color _lightPrimary = Color(0xFFB91C1C);
-  static const Color _darkPrimary = Color(0xFFEF4444);
+  static const Color _lightPrimary = Color(0xFFB3261E);
+  static const Color _darkPrimary = Color(0xFFF28B82);
 
   static ThemeData get light {
     const scheme = ColorScheme.light(
       primary: _lightPrimary,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFFEE2E2),
-      onPrimaryContainer: Color(0xFF7F1D1D),
-      secondary: Color(0xFF334155),
+      primaryContainer: Color(0xFFFCE8E6),
+      onPrimaryContainer: Color(0xFF681410),
+      secondary: Color(0xFF475467),
       onSecondary: Colors.white,
-      surface: Color(0xFFF8F9FA),
-      onSurface: Color(0xFF0F172A),
-      onSurfaceVariant: Color(0xFF475569),
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Color(0xFFF1F5F9),
-      outline: Color(0xFFCBD5E1),
-      outlineVariant: Color(0xFFE2E8F0),
-      error: Color(0xFFDC2626),
+      secondaryContainer: Color(0xFFEDEFF3),
+      onSecondaryContainer: Color(0xFF1F242D),
+      surface: Color(0xFFFFFFFF),
+      onSurface: Color(0xFF191C20),
+      onSurfaceVariant: Color(0xFF5A6270),
+      surfaceContainerLowest: Color(0xFFFFFFFF),
+      surfaceContainerLow: Color(0xFFF5F6F8),
+      surfaceContainer: Color(0xFFECEEF2),
+      surfaceContainerHigh: Color(0xFFE4E7EC),
+      outline: Color(0xFFD0D5DD),
+      outlineVariant: Color(0xFFE6E8EC),
+      error: Color(0xFFB3261E),
     );
     return _buildTheme(scheme, KalaSemanticColors.light);
   }
@@ -139,19 +143,23 @@ class AppTheme {
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
       primary: _darkPrimary,
-      onPrimary: Color(0xFF1E0808),
-      primaryContainer: Color(0xFF451215),
-      onPrimaryContainer: Color(0xFFFECACA),
-      secondary: Color(0xFF94A3B8),
-      onSecondary: Color(0xFF0F172A),
-      surface: Color(0xFF0F1115),
-      onSurface: Color(0xFFF1F5F9),
-      onSurfaceVariant: Color(0xFF94A3B8),
-      surfaceContainerLowest: Color(0xFF171A21),
-      surfaceContainerLow: Color(0xFF1C2029),
-      outline: Color(0xFF334155),
-      outlineVariant: Color(0xFF262C38),
-      error: Color(0xFFF87171),
+      onPrimary: Color(0xFF3E0A08),
+      primaryContainer: Color(0xFF5A1B18),
+      onPrimaryContainer: Color(0xFFFFDAD6),
+      secondary: Color(0xFFB5BDC8),
+      onSecondary: Color(0xFF181C22),
+      secondaryContainer: Color(0xFF282D37),
+      onSecondaryContainer: Color(0xFFE6E9EF),
+      surface: Color(0xFF111318),
+      onSurface: Color(0xFFF1F3F6),
+      onSurfaceVariant: Color(0xFFA6AEBC),
+      surfaceContainerLowest: Color(0xFF15181F),
+      surfaceContainerLow: Color(0xFF1B1F27),
+      surfaceContainer: Color(0xFF222731),
+      surfaceContainerHigh: Color(0xFF2A303C),
+      outline: Color(0xFF3A4150),
+      outlineVariant: Color(0xFF2B303B),
+      error: Color(0xFFF2B8B5),
     );
     return _buildTheme(scheme, KalaSemanticColors.dark);
   }
@@ -176,52 +184,61 @@ class AppTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
+        toolbarHeight: 64,
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
-          fontSize: 20,
+          fontSize: 24,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+          letterSpacing: -0.4,
         ),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surfaceContainerLowest,
+        color: scheme.surfaceContainerLow,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: semantics.border),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: semantics.border,
+        color: scheme.outlineVariant.withValues(alpha: 0.7),
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        fillColor: scheme.surfaceContainerLow,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: semantics.border),
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: semantics.border),
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.error, width: 2),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -230,21 +247,99 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 46),
-          side: BorderSide(color: semantics.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          minimumSize: const Size(0, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          side: BorderSide(color: scheme.outline),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 1,
+        highlightElevation: 2,
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        shape: const StadiumBorder(),
+        extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
+        extendedTextStyle: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 76,
+        elevation: 0,
+        backgroundColor: scheme.surfaceContainerLow,
+        indicatorColor: scheme.primaryContainer,
+        indicatorShape: const StadiumBorder(),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 24,
+            color: selected
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
       chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide.none,
+        backgroundColor: scheme.surfaceContainerLow,
+        selectedColor: scheme.primaryContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        labelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const CircleBorder(),
+        side: BorderSide(color: scheme.outline, width: 1.8),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: semantics.border),
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
         ),
       ),
     );
