@@ -66,7 +66,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       setState(() {
         _isConnected = true;
         _connectionSummary =
-            'Akun CeLOE terhubung. $syncedCount aktivitas bernilai ditemukan.';
+            'Akun CeLOE terhubung. $syncedCount aktivitas ditemukan.';
       });
     } on LmsAuthException catch (e) {
       await _clearApiCredentials(storage);
@@ -84,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await _clearApiCredentials(storage);
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Sinkronisasi awal gagal. Silakan coba masuk kembali.';
+        _errorMessage = 'Sinkronisasi gagal. Coba masuk lagi.';
       });
     } finally {
       if (mounted) {
@@ -111,7 +111,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       setState(() {
         _isConnected = true;
         _errorMessage = null;
-        _connectionSummary = 'Token CeLOE tervalidasi dan siap digunakan.';
+        _connectionSummary = 'Token CeLOE tersimpan.';
       });
     }
   }
@@ -126,7 +126,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       setState(() {
         _isConnected = true;
         _errorMessage = null;
-        _connectionSummary = 'Feed kalender .ics CeLOE berhasil dihubungkan.';
+        _connectionSummary = 'Kalender .ics terhubung.';
       });
     }
   }
@@ -190,117 +190,93 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.schedule,
-                      color: scheme.onPrimary,
-                      size: 22,
-                    ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(22),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    AppConstants.appName,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                    ),
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    color: scheme.onPrimaryContainer,
+                    size: 32,
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Text(
-                'Pantau semua tugas dan kuis bernilai CeLOE tanpa login berulang, bebas materi bacaan.',
+                AppConstants.appName,
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Tugas dan kuis CeLOE di satu tempat.',
                 style: textTheme.bodyLarge?.copyWith(
                   color: scheme.onSurfaceVariant,
-                  height: 1.45,
+                  height: 1.4,
                 ),
               ),
-              const SizedBox(height: 24),
               if (!_isConnected) ...[
-                _StepHeader(
-                  stepLabel: 'Langkah 1 dari 2',
-                  title: 'Hubungkan akun CeLOE',
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Masuk satu kali dengan akun SSO Telkom University agar Kala dapat mengambil tenggat tugas, kuis, dan item Gradebook langsung di perangkat Anda.',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: _isSyncingSso ? null : _startSsoLogin,
-                          icon: _isSyncingSso
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.login),
-                          label: Text(
-                            _isSyncingSso
-                                ? 'Menyinkronkan CeLOE...'
-                                : 'Masuk dengan SSO CeLOE',
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        OutlinedButton(
-                          onPressed: _isSyncingSso ? null : _openTokenSheet,
-                          child: const Text('Masuk dengan Token atau QR URL'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _isSyncingSso ? null : _openIcalSheet,
-                          child: const Text('Gunakan Feed Kalender (.ics)'),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 40),
+                FilledButton.icon(
+                  onPressed: _isSyncingSso ? null : _startSsoLogin,
+                  icon: _isSyncingSso
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.login_rounded),
+                  label: Text(
+                    _isSyncingSso
+                        ? 'Menyinkronkan...'
+                        : 'Masuk dengan SSO CeLOE',
                   ),
                 ),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: _isSyncingSso ? null : _openTokenSheet,
+                  child: const Text('Masuk dengan Token atau QR'),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: _isSyncingSso ? null : _openIcalSheet,
+                  child: const Text('Gunakan kalender (.ics)'),
+                ),
                 if (_errorMessage != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: kalaColors.criticalSurface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: kalaColors.critical),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.error_outline,
-                          size: 18,
+                          Icons.error_outline_rounded,
+                          size: 20,
                           color: kalaColors.critical,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: textTheme.bodySmall?.copyWith(
+                            style: textTheme.bodyMedium?.copyWith(
                               color: kalaColors.critical,
                             ),
                           ),
@@ -310,25 +286,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ],
               ] else ...[
+                const SizedBox(height: 32),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: kalaColors.successSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: kalaColors.success),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.check_circle_outline,
+                        Icons.check_circle_rounded,
                         color: kalaColors.success,
                         size: 20,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          _connectionSummary ?? 'CeLOE berhasil dihubungkan.',
+                          _connectionSummary ?? 'CeLOE terhubung.',
                           style: textTheme.bodyMedium?.copyWith(
                             color: scheme.onSurface,
                             fontWeight: FontWeight.w500,
@@ -338,118 +317,72 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                _StepHeader(
-                  stepLabel: 'Langkah 2 dari 2',
-                  title: 'Izin notifikasi dan alarm',
+                const SizedBox(height: 28),
+                Text(
+                  'Izin pengingat',
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Pengingat hitung mundur berjalan di perangkat agar tetap berbunyi saat aplikasi ditutup atau layar mati.',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
                         _PermissionRow(
                           icon: Icons.notifications_outlined,
-                          label: 'Notifikasi pengingat',
+                          label: 'Notifikasi',
                           status: _notificationStatus,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         _PermissionRow(
                           icon: Icons.alarm_outlined,
                           label: 'Alarm tepat waktu',
                           status: _exactAlarmStatus,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         _PermissionRow(
                           icon: Icons.battery_saver_outlined,
                           label: 'Bebas optimasi baterai',
                           status: _batteryStatus,
                         ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: _isRequestingPermissions
-                              ? null
-                              : _requestPermissions,
-                          icon: _isRequestingPermissions
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.security_outlined),
-                          label: const Text('Aktifkan Izin Notifikasi & Alarm'),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _isCompleting ? null : _finishOnboarding,
-                          child: _isCompleting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Lanjut ke Dashboard'),
-                        ),
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.tonalIcon(
+                  onPressed: _isRequestingPermissions
+                      ? null
+                      : _requestPermissions,
+                  icon: _isRequestingPermissions
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.notifications_active_outlined),
+                  label: const Text('Aktifkan izin'),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _isCompleting ? null : _finishOnboarding,
+                  child: _isCompleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Buka Kala'),
                 ),
               ],
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StepHeader extends StatelessWidget {
-  const _StepHeader({
-    required this.stepLabel,
-    required this.title,
-  });
-
-  final String stepLabel;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          stepLabel,
-          style: textTheme.labelMedium?.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          title,
-          style: textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -469,33 +402,44 @@ class _PermissionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final kalaColors = context.kalaColors;
+    final textTheme = Theme.of(context).textTheme;
     final isGranted = status?.isGranted ?? false;
-    final statusText = status == null
-        ? 'Belum diminta'
-        : isGranted
-            ? 'Aktif'
-            : 'Ditolak';
 
     return Row(
       children: [
         Icon(
           icon,
-          size: 18,
+          size: 20,
           color: isGranted ? kalaColors.success : scheme.onSurfaceVariant,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-        Text(
-          statusText,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        const SizedBox(width: 12),
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: isGranted
+                ? kalaColors.successSurface
+                : scheme.surfaceContainerHigh,
+            shape: const StadiumBorder(),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              isGranted ? 'Aktif' : 'Belum',
+              style: textTheme.labelMedium?.copyWith(
                 color: isGranted ? kalaColors.success : scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
+            ),
+          ),
         ),
       ],
     );

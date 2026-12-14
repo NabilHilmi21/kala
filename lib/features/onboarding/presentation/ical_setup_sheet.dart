@@ -107,10 +107,11 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final kalaColors = context.kalaColors;
+    final textTheme = Theme.of(context).textTheme;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -118,85 +119,62 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Gunakan Feed Kalender (.ics)',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop<bool>(false),
-                    tooltip: 'Tutup',
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
+              Text(
+                'Kalender (.ics)',
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kalaColors.border),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cara mengambil URL di CeLOE',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '1. Buka menu Calendar, lalu pilih Export calendar.\n'
-                      '2. Pilih All events.\n'
-                      '3. Pada pilihan rentang waktu, pilih Custom range. Preset 60 hari akan memotong jadwal jauh.\n'
-                      '4. Pilih Get calendar URL dan tempel di bawah.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                    ),
-                  ],
+                child: Text(
+                  '1. Buka Calendar > Export calendar\n'
+                  '2. Pilih All events\n'
+                  '3. Pilih Custom range\n'
+                  '4. Salin Get calendar URL',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: kalaColors.upcomingSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kalaColors.upcoming),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      Icons.warning_amber_rounded,
-                      size: 18,
+                      Icons.info_outline_rounded,
+                      size: 20,
                       color: kalaColors.upcoming,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Mode .ics tidak mendeteksi tugas tanpa tenggat waktu, status pengumpulan otomatis, maupun bobot nilai.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurface,
-                            ),
+                        'Mode .ics tidak membaca tugas tanpa tenggat dan bobot nilai.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _urlController,
                 enabled: !_isSubmitting,
@@ -204,44 +182,45 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: const InputDecoration(
-                  labelText: 'URL Kalender (.ics)',
+                  labelText: 'URL kalender (.ics)',
                   hintText:
                       'https://lms.telkomuniversity.ac.id/calendar/export_execute.php?...',
                 ),
                 validator: _validateUrl,
               ),
               if (_errorMessage != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: kalaColors.criticalSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: kalaColors.critical),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.error_outline,
-                        size: 18,
+                        Icons.error_outline_rounded,
+                        size: 20,
                         color: kalaColors.critical,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: kalaColors.critical,
-                                  ),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: kalaColors.critical,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               FilledButton(
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
@@ -250,7 +229,7 @@ class _IcalSetupSheetState extends ConsumerState<IcalSetupSheet> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Validasi dan Hubungkan'),
+                    : const Text('Hubungkan'),
               ),
             ],
           ),

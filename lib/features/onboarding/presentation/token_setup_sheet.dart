@@ -166,10 +166,11 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final kalaColors = context.kalaColors;
+    final textTheme = Theme.of(context).textTheme;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -177,33 +178,21 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Masuk dengan Token atau QR URL',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop<bool>(false),
-                    tooltip: 'Tutup',
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
               Text(
-                'Tempel wstoken dari menu Security keys di profil CeLOE, atau tautan moodlemobile:// dari QR Login Moodle.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                'Masuk dengan Token atau QR',
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              Text(
+                'Tempel wstoken atau tautan moodlemobile:// dari CeLOE.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _inputController,
                 enabled: !_isSubmitting,
@@ -212,43 +201,44 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: const InputDecoration(
-                  labelText: 'Token atau Tautan QR',
+                  labelText: 'Token atau tautan QR',
                   hintText: 'wstoken atau moodlemobile://...',
                 ),
                 validator: _validateInput,
               ),
               if (_errorMessage != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: kalaColors.criticalSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: kalaColors.critical),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.error_outline,
-                        size: 18,
+                        Icons.error_outline_rounded,
+                        size: 20,
                         color: kalaColors.critical,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: kalaColors.critical,
-                                  ),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: kalaColors.critical,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               FilledButton(
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
@@ -257,7 +247,7 @@ class _TokenSetupSheetState extends ConsumerState<TokenSetupSheet> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Simpan dan Sinkronkan'),
+                    : const Text('Simpan'),
               ),
             ],
           ),

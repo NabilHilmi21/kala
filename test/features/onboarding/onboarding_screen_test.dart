@@ -77,12 +77,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk dengan SSO CeLOE'), findsOneWidget);
-    expect(find.text('Masuk dengan Token atau QR URL'), findsOneWidget);
-    expect(find.text('Gunakan Feed Kalender (.ics)'), findsOneWidget);
+    expect(find.text('Masuk dengan Token atau QR'), findsOneWidget);
+    expect(find.text('Gunakan kalender (.ics)'), findsOneWidget);
     expect(
-      find.text(
-        'Pantau semua tugas dan kuis bernilai CeLOE tanpa login berulang, bebas materi bacaan.',
-      ),
+      find.text('Tugas dan kuis CeLOE di satu tempat.'),
       findsOneWidget,
     );
   });
@@ -91,12 +89,12 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR URL'));
+    await tester.tap(find.text('Masuk dengan Token atau QR'));
     await tester.pumpAndSettle();
 
     expect(find.byType(TokenSetupSheet), findsOneWidget);
 
-    await tester.tap(find.text('Simpan dan Sinkronkan'));
+    await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
     expect(
@@ -128,11 +126,11 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR URL'));
+    await tester.tap(find.text('Masuk dengan Token atau QR'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), qrUrl);
-    await tester.tap(find.text('Simpan dan Sinkronkan'));
+    await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
     verify(() => storage.setWsToken('ws_tok_123')).called(1);
@@ -144,8 +142,9 @@ void main() {
     verify(() => syncRepo.syncNow()).called(1);
 
     expect(find.byType(TokenSetupSheet), findsNothing);
-    expect(find.text('Aktifkan Izin Notifikasi & Alarm'), findsOneWidget);
-    expect(find.text('Lanjut ke Dashboard'), findsOneWidget);
+    expect(find.text('Izin pengingat'), findsOneWidget);
+    expect(find.text('Aktifkan izin'), findsOneWidget);
+    expect(find.text('Buka Kala'), findsOneWidget);
   });
 
   testWidgets('TokenSetupSheet clears stored token when syncNow throws',
@@ -157,11 +156,11 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Masuk dengan Token atau QR URL'));
+    await tester.tap(find.text('Masuk dengan Token atau QR'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), 'bad_token_abc');
-    await tester.tap(find.text('Simpan dan Sinkronkan'));
+    await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
     verify(() => storage.setWsToken('bad_token_abc')).called(1);
@@ -175,17 +174,19 @@ void main() {
     await tester.pumpWidget(buildTestApp(onCompleted: () {}));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Gunakan Feed Kalender (.ics)'));
+    await tester.tap(find.text('Gunakan kalender (.ics)'));
     await tester.pumpAndSettle();
 
     expect(find.byType(IcalSetupSheet), findsOneWidget);
     expect(find.textContaining('Custom range'), findsOneWidget);
     expect(
-      find.textContaining('tidak mendeteksi tugas tanpa tenggat waktu'),
+      find.text(
+        'Mode .ics tidak membaca tugas tanpa tenggat dan bobot nilai.',
+      ),
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Validasi dan Hubungkan'));
+    await tester.tap(find.text('Hubungkan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Masukkan URL kalender .ics CeLOE.'), findsOneWidget);
@@ -207,11 +208,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Gunakan Feed Kalender (.ics)'));
+    await tester.tap(find.text('Gunakan kalender (.ics)'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), icsUrl);
-    await tester.tap(find.text('Validasi dan Hubungkan'));
+    await tester.tap(find.text('Hubungkan'));
     await tester.pumpAndSettle();
 
     verify(() => icalSource.validateFeedUrl(icsUrl)).called(1);
@@ -221,10 +222,11 @@ void main() {
     verify(() => syncRepo.syncNow()).called(1);
 
     expect(find.byType(IcalSetupSheet), findsNothing);
-    expect(find.text('Aktifkan Izin Notifikasi & Alarm'), findsOneWidget);
-    expect(find.text('Lanjut ke Dashboard'), findsOneWidget);
+    expect(find.text('Aktifkan izin'), findsOneWidget);
+    expect(find.text('Buka Kala'), findsOneWidget);
 
-    await tester.tap(find.text('Lanjut ke Dashboard'));
+    await tester.ensureVisible(find.text('Buka Kala'));
+    await tester.tap(find.text('Buka Kala'));
     await tester.pumpAndSettle();
 
     verify(() => backgroundSync.schedulePeriodicSync(3)).called(1);
