@@ -127,7 +127,7 @@ void main() {
   }
 
   testWidgets(
-      'groups active tasks into 4 urgency buckets and shows Terlewat & Selesai tabs',
+      'groups active tasks into 4 urgency buckets and switches bottom NavigationBar tabs',
       (tester) async {
     final now = DateTime.now().toUtc();
     await db.courseDao.upsertCourse(
@@ -169,51 +169,86 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Aktif (4)'), findsOneWidget);
-    expect(find.text('Terlewat (1)'), findsOneWidget);
-    expect(find.text('Selesai (1)'), findsOneWidget);
+    final navBar = find.byType(NavigationBar);
+    expect(navBar, findsOneWidget);
+    expect(
+      find.descendant(of: navBar, matching: find.text('Tugas')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('Terlewat')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('Selesai')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FloatingActionButton, 'Tambah'), findsOneWidget);
 
     final listScrollable = find.descendant(
       of: find.byType(RefreshIndicator),
       matching: find.byType(Scrollable),
     );
 
-    expect(find.text('Kritis (< 24 jam)'), findsOneWidget);
+    expect(find.text('Kritis'), findsOneWidget);
     expect(find.text('Tugas Kritis'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Mendatang (1 sampai 3 hari)'),
-      200,
+      find.text('Mendatang'),
+      150,
       scrollable: listScrollable,
     );
-    expect(find.text('Mendatang (1 sampai 3 hari)'), findsOneWidget);
+    expect(find.text('Mendatang'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Kuis Mendatang'),
+      150,
+      scrollable: listScrollable,
+    );
     expect(find.text('Kuis Mendatang'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('VPL Nanti'),
-      200,
+      find.text('Nanti'),
+      150,
       scrollable: listScrollable,
     );
-    expect(find.text('Nanti (> 3 hari)'), findsOneWidget);
+    expect(find.text('Nanti'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('VPL Nanti'),
+      150,
+      scrollable: listScrollable,
+    );
     expect(find.text('VPL Nanti'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Belum ada tenggat dari dosen'),
-      200,
+      find.text('Tanpa tenggat'),
+      150,
       scrollable: listScrollable,
     );
-    expect(find.text('Tanpa Tenggat'), findsWidgets);
+    expect(find.text('Tanpa tenggat'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Belum ada tenggat'),
+      150,
+      scrollable: listScrollable,
+    );
     expect(find.text('Tugas Tanpa Tenggat'), findsOneWidget);
-    expect(find.text('Belum ada tenggat dari dosen'), findsOneWidget);
+    expect(find.text('Belum ada tenggat'), findsOneWidget);
 
     // Switch to Terlewat tab.
-    await tester.tap(find.text('Terlewat (1)'));
+    await tester.tap(
+      find.descendant(of: navBar, matching: find.text('Terlewat')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Tugas Terlewat'), findsOneWidget);
     expect(find.text('Tugas Kritis'), findsNothing);
 
     // Switch to Selesai tab.
-    await tester.tap(find.text('Selesai (1)'));
+    await tester.tap(
+      find.descendant(of: navBar, matching: find.text('Selesai')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Kuis Selesai'), findsOneWidget);
     expect(find.text('Tugas Terlewat'), findsNothing);
@@ -221,15 +256,33 @@ void main() {
     await disposeTree(tester);
   });
 
-  testWidgets('filters tasks accurately by module type Kuis', (tester) async {
+  testWidgets('filters tasks by module type and course bottom sheet',
+      (tester) async {
     final now = DateTime.now().toUtc();
+    await db.courseDao.upsertCourse(
+      courseId: 101,
+      fullname: 'Pemrograman Mobile',
+      shortname: 'PMO',
+      updatedAt: now,
+    );
+    await db.courseDao.upsertCourse(
+      courseId: 202,
+      fullname: 'Basis Data',
+      shortname: 'BDT',
+      updatedAt: now,
+    );
+
     await insertTask(
       title: 'Tugas Laporan Mingguan',
+      courseId: 101,
+      courseName: 'Pemrograman Mobile',
       moduleType: 'assign',
       deadline: now.add(const Duration(hours: 10)),
     );
     await insertTask(
       title: 'Kuis Evaluasi 1',
+      courseId: 202,
+      courseName: 'Basis Data',
       moduleType: 'quiz',
       deadline: now.add(const Duration(hours: 12)),
     );
@@ -240,10 +293,28 @@ void main() {
     expect(find.text('Tugas Laporan Mingguan'), findsOneWidget);
     expect(find.text('Kuis Evaluasi 1'), findsOneWidget);
 
+    // Filter by module type Kuis.
     await tester.tap(find.widgetWithText(FilterChip, 'Kuis'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Aktif (1)'), findsOneWidget);
+    expect(find.text('Kuis Evaluasi 1'), findsOneWidget);
+    expect(find.text('Tugas Laporan Mingguan'), findsNothing);
+
+    // Reset module filter back to Semua.
+    await tester.tap(find.widgetWithText(FilterChip, 'Semua'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tugas Laporan Mingguan'), findsOneWidget);
+
+    // Filter by course via bottom sheet.
+    await tester.tap(find.widgetWithText(ActionChip, 'Mata kuliah'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semua mata kuliah'), findsOneWidget);
+    expect(find.text('Basis Data'), findsOneWidget);
+
+    await tester.tap(find.text('Basis Data'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ActionChip, 'BDT'), findsOneWidget);
     expect(find.text('Kuis Evaluasi 1'), findsOneWidget);
     expect(find.text('Tugas Laporan Mingguan'), findsNothing);
 
@@ -262,15 +333,20 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Aktif (1)'), findsOneWidget);
-    expect(find.text('Selesai (0)'), findsOneWidget);
+    expect(find.text('Tugas Struktur Data'), findsOneWidget);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Aktif (0)'), findsOneWidget);
-    expect(find.text('Selesai (1)'), findsOneWidget);
+    expect(find.text('Belum ada tugas'), findsOneWidget);
     expect(find.text('Tugas ditandai selesai.'), findsOneWidget);
+
+    final navBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navBar, matching: find.text('Selesai')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tugas Struktur Data'), findsOneWidget);
 
     final tasks = await db.select(db.tasks).get();
     expect(tasks, hasLength(1));
@@ -300,14 +376,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Token SSO kedaluwarsa (401)'), findsOneWidget);
-    expect(find.text('Coba Lagi'), findsOneWidget);
-    expect(find.text('Login ulang SSO'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Login ulang'), findsOneWidget);
 
-    await tester.tap(find.text('Login ulang SSO'));
+    await tester.tap(find.text('Login ulang'));
     await tester.pump();
     expect(reloginTapped, isTrue);
 
-    await tester.tap(find.text('Coba Lagi'));
+    await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(retryTapped, isTrue);
 

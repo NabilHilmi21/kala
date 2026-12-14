@@ -85,7 +85,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Kala'), findsOneWidget);
-    expect(find.text('Aktif (0)'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Tugas'), findsWidgets);
+    expect(find.text('Terlewat'), findsOneWidget);
+    expect(find.text('Selesai'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 50));

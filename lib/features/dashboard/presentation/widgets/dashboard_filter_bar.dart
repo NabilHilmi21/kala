@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/theme/app_theme.dart';
 
-/// Quick horizontal filter rows for enrolled courses and activity module types.
+/// Single-row horizontal filter bar with a course sheet trigger and module pills.
 class DashboardFilterBar extends StatelessWidget {
   const DashboardFilterBar({
     super.key,
@@ -27,101 +26,221 @@ class DashboardFilterBar extends StatelessWidget {
     (type: 'vpl', label: 'VPL'),
     (type: 'h5p', label: 'H5P'),
     (type: 'forum', label: 'Forum'),
-    (type: 'manual_grade', label: 'Nilai Manual'),
+    (type: 'manual_grade', label: 'Nilai'),
   ];
+
+  Course? get _selectedCourse {
+    if (selectedCourseId == null) return null;
+    for (final course in courses) {
+      if (course.courseId == selectedCourseId) return course;
+    }
+    return null;
+  }
+
+  String _courseChipLabel(Course? course) {
+    if (course == null) return 'Mata kuliah';
+    if (course.shortname.trim().isNotEmpty) return course.shortname.trim();
+    return course.fullname.trim();
+  }
+
+  Future<void> _showCourseSheet(BuildContext context) async {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mata kuliah',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        _CourseSheetOption(
+                          title: 'Semua mata kuliah',
+                          selected: selectedCourseId == null,
+                          scheme: scheme,
+                          onTap: () {
+                            onCourseSelected(null);
+                            Navigator.of(sheetContext).pop();
+                          },
+                        ),
+                        for (final course in courses) ...[
+                          const SizedBox(height: 6),
+                          _CourseSheetOption(
+                            title: course.fullname.trim().isNotEmpty
+                                ? course.fullname.trim()
+                                : course.shortname.trim(),
+                            subtitle: course.shortname.trim().isNotEmpty &&
+                                    course.shortname.trim() !=
+                                        course.fullname.trim()
+                                ? course.shortname.trim()
+                                : null,
+                            selected: selectedCourseId == course.courseId,
+                            scheme: scheme,
+                            onTap: () {
+                              onCourseSelected(course.courseId);
+                              Navigator.of(sheetContext).pop();
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.kalaColors;
+    final scheme = theme.colorScheme;
+    final selectedCourse = _selectedCourse;
+    final hasSelectedCourse = selectedCourse != null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              _buildChip(
-                theme: theme,
-                colors: colors,
-                label: 'Semua Mata Kuliah',
-                selected: selectedCourseId == null,
-                onSelected: (_) => onCourseSelected(null),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        children: [
+          if (courses.isNotEmpty) ...[
+            ActionChip(
+              avatar: Icon(
+                Icons.tune_rounded,
+                size: 18,
+                color: hasSelectedCourse
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
               ),
-              for (final course in courses) ...[
-                const SizedBox(width: 8),
-                _buildChip(
-                  theme: theme,
-                  colors: colors,
-                  label: course.shortname.isNotEmpty
-                      ? course.shortname
-                      : course.fullname,
-                  selected: selectedCourseId == course.courseId,
-                  onSelected: (selected) =>
-                      onCourseSelected(selected ? course.courseId : null),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              for (var i = 0; i < _moduleOptions.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _buildChip(
-                  theme: theme,
-                  colors: colors,
-                  label: _moduleOptions[i].label,
-                  selected: selectedModuleType == _moduleOptions[i].type,
-                  onSelected: (selected) {
-                    final type = _moduleOptions[i].type;
-                    if (type == null) {
-                      onModuleTypeSelected(null);
-                    } else {
-                      onModuleTypeSelected(selected ? type : null);
-                    }
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+              label: Text(_courseChipLabel(selectedCourse)),
+              onPressed: () => _showCourseSheet(context),
+              shape: const StadiumBorder(),
+              side: BorderSide.none,
+              backgroundColor: hasSelectedCourse
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerLow,
+              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                color: hasSelectedCourse
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurface,
+                fontWeight:
+                    hasSelectedCourse ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          for (var i = 0; i < _moduleOptions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            FilterChip(
+              label: Text(_moduleOptions[i].label),
+              selected: selectedModuleType == _moduleOptions[i].type,
+              onSelected: (selected) {
+                final type = _moduleOptions[i].type;
+                if (type == null) {
+                  onModuleTypeSelected(null);
+                } else {
+                  onModuleTypeSelected(selected ? type : null);
+                }
+              },
+              showCheckmark: false,
+              shape: const StadiumBorder(),
+              side: BorderSide.none,
+              backgroundColor: scheme.surfaceContainerLow,
+              selectedColor: scheme.primaryContainer,
+              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                color: selectedModuleType == _moduleOptions[i].type
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
+                fontWeight: selectedModuleType == _moduleOptions[i].type
+                    ? FontWeight.w600
+                    : FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildChip({
-    required ThemeData theme,
-    required KalaSemanticColors colors,
-    required String label,
-    required bool selected,
-    required ValueChanged<bool> onSelected,
-  }) {
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: onSelected,
-      showCheckmark: false,
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      selectedColor: theme.colorScheme.primaryContainer,
-      backgroundColor: theme.colorScheme.surfaceContainerLowest,
-      side: BorderSide(
-        color: selected ? theme.colorScheme.primary : colors.border,
+class _CourseSheetOption extends StatelessWidget {
+  const _CourseSheetOption({
+    required this.title,
+    this.subtitle,
+    required this.selected,
+    required this.scheme,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final ColorScheme scheme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      onTap: onTap,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
       ),
-      labelStyle: theme.textTheme.labelMedium?.copyWith(
-        color: selected
-            ? theme.colorScheme.onPrimaryContainer
-            : theme.colorScheme.onSurfaceVariant,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      tileColor:
+          selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      title: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
       ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: selected
+                    ? scheme.onPrimaryContainer.withValues(alpha: 0.85)
+                    : scheme.onSurfaceVariant,
+              ),
+            ),
+      trailing: selected
+          ? Icon(
+              Icons.check_rounded,
+              color: scheme.onPrimaryContainer,
+            )
+          : null,
     );
   }
 }

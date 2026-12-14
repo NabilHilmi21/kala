@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Non-intrusive banner displayed when the latest LMS sync failed.
+/// Soft tonal banner displayed when the latest LMS sync failed.
 class SyncStatusBanner extends StatelessWidget {
   const SyncStatusBanner({
     super.key,
@@ -26,7 +26,7 @@ class SyncStatusBanner extends StatelessWidget {
     final rawMessage = log.errorMessage?.trim();
     final message = (rawMessage != null && rawMessage.isNotEmpty)
         ? rawMessage
-        : 'Sinkronisasi gagal';
+        : 'Sinkronisasi gagal.';
 
     final lower = message.toLowerCase();
     final needsRelogin = lower.contains('token') ||
@@ -41,12 +41,11 @@ class SyncStatusBanner extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: colors.criticalSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colors.critical.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,56 +53,57 @@ class SyncStatusBanner extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Icon(
-                Icons.sync_problem_outlined,
+                Icons.sync_problem_rounded,
                 color: colors.critical,
-                size: 20,
+                size: 22,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     message,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
-                    runSpacing: 6,
+                    runSpacing: 8,
                     children: [
-                      OutlinedButton(
+                      FilledButton.tonal(
                         onPressed: onRetrySync,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 36),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          side: BorderSide(
-                            color: colors.critical.withValues(alpha: 0.5),
-                          ),
+                          shape: const StadiumBorder(),
+                          backgroundColor: theme.colorScheme.surface
+                              .withValues(alpha: 0.85),
                           foregroundColor: colors.critical,
                         ),
-                        child: const Text('Coba Lagi'),
+                        child: const Text('Coba lagi'),
                       ),
                       if (needsRelogin)
                         FilledButton(
                           onPressed: onReloginSso,
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 36),
+                            minimumSize: const Size(0, 40),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
+                              horizontal: 16,
+                              vertical: 8,
                             ),
+                            shape: const StadiumBorder(),
                             backgroundColor: colors.critical,
                             foregroundColor: theme.colorScheme.onPrimary,
                           ),
-                          child: const Text('Login ulang SSO'),
+                          child: const Text('Login ulang'),
                         ),
                     ],
                   ),

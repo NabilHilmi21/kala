@@ -13,7 +13,7 @@ import 'widgets/dashboard_filter_bar.dart';
 import 'widgets/sync_status_banner.dart';
 import 'widgets/task_card.dart';
 
-/// Main dashboard displaying urgency-grouped tasks, overdue/completed tabs, and filters.
+/// Main dashboard displaying urgency-grouped tasks, bottom navigation tabs, and filters.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({
     super.key,
@@ -162,6 +162,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     });
   }
 
+  int _countOverdue(List<Task> tasks) {
+    var count = 0;
+    for (final task in _filterTasks(tasks)) {
+      if (task.isCompleted) continue;
+      final effective = task.deadline ?? task.localTargetDeadline;
+      if (CountdownFormatter.classify(effective, _now) ==
+          UrgencyBucket.overdue) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(visibleTasksProvider);
@@ -184,33 +197,85 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     final logs = logsAsync.asData?.value ?? const <SyncLog>[];
     final lastLog = logs.isNotEmpty ? logs.first : null;
+    final allLoadedTasks = tasksAsync.asData?.value ?? const <Task>[];
+    final overdueCount = _countOverdue(allLoadedTasks);
+
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppConstants.appName),
         actions: [
-          IconButton(
-            onPressed: _isSyncing ? null : _runSync,
-            tooltip: _isSyncing ? 'Menyinkronkan' : 'Sinkronkan sekarang',
-            icon: _isSyncing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.sync_rounded),
-          ),
-          IconButton(
-            onPressed: widget.onOpenSettings,
-            tooltip: 'Pengaturan',
-            icon: const Icon(Icons.settings_outlined),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton.filledTonal(
+                  onPressed: _isSyncing ? null : _runSync,
+                  tooltip: _isSyncing ? 'Menyinkronkan' : 'Sinkronkan',
+                  style: IconButton.styleFrom(
+                    backgroundColor: scheme.surfaceContainerLow,
+                    foregroundColor: scheme.onSurface,
+                  ),
+                  icon: _isSyncing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sync_rounded),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  onPressed: widget.onOpenSettings,
+                  tooltip: 'Pengaturan',
+                  style: IconButton.styleFrom(
+                    backgroundColor: scheme.surfaceContainerLow,
+                    foregroundColor: scheme.onSurface,
+                  ),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: widget.onAddManualTask,
-        tooltip: 'Tambah tugas manual',
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Tambah'),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedTabIndex,
+        onDestinationSelected: (index) {
+          setState(() => _selectedTabIndex = index);
+        },
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.check_circle_outline_rounded),
+            selectedIcon: Icon(Icons.check_circle_rounded),
+            label: 'Tugas',
+          ),
+          NavigationDestination(
+            icon: Badge.count(
+              count: overdueCount,
+              isLabelVisible: overdueCount > 0,
+              child: const Icon(Icons.schedule_outlined),
+            ),
+            selectedIcon: Badge.count(
+              count: overdueCount,
+              isLabelVisible: overdueCount > 0,
+              child: const Icon(Icons.schedule_rounded),
+            ),
+            label: 'Terlewat',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.done_all_rounded),
+            selectedIcon: Icon(Icons.done_all_rounded),
+            label: 'Selesai',
+          ),
+        ],
       ),
       body: tasksAsync.when(
         loading: () => Center(
@@ -256,44 +321,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 onReloginSso: widget.onReloginSso,
                 onRetrySync: _runSync,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment<int>(
-                        value: 0,
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Aktif (${activeTasks.length})'),
-                        ),
-                      ),
-                      ButtonSegment<int>(
-                        value: 1,
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Terlewat (${overdueTasks.length})'),
-                        ),
-                      ),
-                      ButtonSegment<int>(
-                        value: 2,
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Selesai (${completedTasks.length})'),
-                        ),
-                      ),
-                    ],
-                    selected: {_selectedTabIndex},
-                    onSelectionChanged: (selection) {
-                      setState(() {
-                        _selectedTabIndex = selection.first;
-                      });
-                    },
-                  ),
-                ),
-              ),
               DashboardFilterBar(
                 courses: courses,
                 selectedCourseId: _selectedCourseId,
@@ -305,7 +332,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   setState(() => _selectedModuleType = moduleType);
                 },
               ),
-              const SizedBox(height: 8),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _runSync,
@@ -336,22 +362,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (_selectedTabIndex == 1) {
       return _buildFlatTab(
         tasks: overdueTasks,
-        emptyTitle: _hasActiveFilter
-            ? 'Tidak ada tugas terlewat yang cocok dengan filter.'
-            : 'Tidak ada tugas terlewat.',
+        emptyIcon: Icons.schedule_rounded,
+        emptyTitle: 'Tidak ada yang terlewat',
         emptySubtitle: _hasActiveFilter
-            ? null
-            : 'Belum ada tugas yang melewati tenggat.',
+            ? 'Tidak ada tugas terlewat yang cocok dengan filter.'
+            : 'Semua tenggat masih aman.',
       );
     }
     return _buildFlatTab(
       tasks: completedTasks,
-      emptyTitle: _hasActiveFilter
-          ? 'Tidak ada tugas selesai yang cocok dengan filter.'
-          : 'Belum ada tugas yang selesai.',
+      emptyIcon: Icons.done_all_rounded,
+      emptyTitle: 'Belum ada yang selesai',
       emptySubtitle: _hasActiveFilter
-          ? null
-          : 'Tandai selesai pada kartu tugas atau melalui CeLOE.',
+          ? 'Tidak ada tugas selesai yang cocok dengan filter.'
+          : 'Centang tugas yang sudah selesai untuk melihatnya di sini.',
     );
   }
 
@@ -361,15 +385,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }) {
     if (activeTasks.isEmpty) {
       return _EmptyScrollableState(
-        icon: Icons.task_alt_outlined,
-        title: _hasActiveFilter
-            ? 'Tidak ada tugas yang cocok dengan filter.'
-            : 'Belum ada tugas aktif.',
+        icon: Icons.check_circle_outline_rounded,
+        title: 'Belum ada tugas',
         subtitle: _hasActiveFilter
-            ? 'Ubah filter mata kuliah atau jenis aktivitas.'
+            ? 'Tidak ada tugas yang cocok dengan filter.'
             : hasAnyTasks
                 ? 'Semua tugas aktif sudah selesai atau terlewat.'
-                : 'Tarik ke bawah untuk sinkronkan dari CeLOE atau tambah tugas manual.',
+                : 'Tarik ke bawah untuk sinkron atau tambah tugas baru.',
         onResetFilters: _hasActiveFilter ? _resetFilters : null,
       );
     }
@@ -412,44 +434,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final groups = <_TaskGroup>[
       if (critical.isNotEmpty)
         _TaskGroup(
-          title: 'Kritis (< 24 jam)',
+          title: 'Kritis',
           accent: colors.critical,
-          icon: Icons.priority_high_rounded,
           tasks: critical,
         ),
       if (upcoming.isNotEmpty)
         _TaskGroup(
-          title: 'Mendatang (1 sampai 3 hari)',
+          title: 'Mendatang',
           accent: colors.upcoming,
-          icon: Icons.schedule_rounded,
           tasks: upcoming,
         ),
       if (later.isNotEmpty)
         _TaskGroup(
-          title: 'Nanti (> 3 hari)',
+          title: 'Nanti',
           accent: colors.later,
-          icon: Icons.event_available_outlined,
           tasks: later,
         ),
       if (noDueDate.isNotEmpty)
         _TaskGroup(
-          title: 'Tanpa Tenggat',
+          title: 'Tanpa tenggat',
           accent: colors.noDueDate,
-          icon: Icons.event_busy_outlined,
           tasks: noDueDate,
         ),
     ];
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       children: [
         for (var g = 0; g < groups.length; g++) ...[
-          if (g > 0) const SizedBox(height: 16),
+          if (g > 0) const SizedBox(height: 24),
           _GroupHeader(group: groups[g]),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           for (var i = 0; i < groups[g].tasks.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
+            if (i > 0) const SizedBox(height: 12),
             TaskCard(
               key: ValueKey('task_card_${groups[g].tasks[i].id}'),
               task: groups[g].tasks[i],
@@ -466,12 +484,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildFlatTab({
     required List<Task> tasks,
+    required IconData emptyIcon,
     required String emptyTitle,
     String? emptySubtitle,
   }) {
     if (tasks.isEmpty) {
       return _EmptyScrollableState(
-        icon: Icons.inbox_outlined,
+        icon: emptyIcon,
         title: emptyTitle,
         subtitle: emptySubtitle,
         onResetFilters: _hasActiveFilter ? _resetFilters : null,
@@ -480,9 +499,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       itemCount: tasks.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final task = tasks[index];
         return TaskCard(
@@ -502,13 +521,11 @@ class _TaskGroup {
   const _TaskGroup({
     required this.title,
     required this.accent,
-    required this.icon,
     required this.tasks,
   });
 
   final String title;
   final Color accent;
-  final IconData icon;
   final List<Task> tasks;
 }
 
@@ -524,8 +541,15 @@ class _GroupHeader extends StatelessWidget {
       header: true,
       child: Row(
         children: [
-          Icon(group.icon, size: 16, color: group.accent),
-          const SizedBox(width: 6),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: group.accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               group.title,
@@ -536,10 +560,10 @@ class _GroupHeader extends StatelessWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: ShapeDecoration(
               color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(10),
+              shape: const StadiumBorder(),
             ),
             child: Text(
               '${group.tasks.length}',
@@ -571,6 +595,8 @@ class _EmptyScrollableState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -580,22 +606,30 @@ class _EmptyScrollableState extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
+                  horizontal: 32,
                   vertical: 24,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      icon,
-                      size: 40,
-                      color: theme.colorScheme.onSurfaceVariant,
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 32,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall?.copyWith(
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -604,16 +638,16 @@ class _EmptyScrollableState extends StatelessWidget {
                       Text(
                         subtitle!,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                     if (onResetFilters != null) ...[
-                      const SizedBox(height: 14),
-                      OutlinedButton(
+                      const SizedBox(height: 20),
+                      FilledButton.tonal(
                         onPressed: onResetFilters,
-                        child: const Text('Reset Filter'),
+                        child: const Text('Reset filter'),
                       ),
                     ],
                   ],
@@ -635,28 +669,38 @@ class _ErrorBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 40,
-              color: theme.colorScheme.error,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline_rounded,
+                size: 32,
+                color: scheme.error,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
-              'Gagal memuat daftar tugas.',
-              style: theme.textTheme.titleSmall?.copyWith(
+              'Gagal memuat tugas',
+              style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
+            const SizedBox(height: 16),
+            FilledButton.tonal(
               onPressed: onRetry,
-              child: const Text('Muat Ulang'),
+              child: const Text('Muat ulang'),
             ),
           ],
         ),
