@@ -21,11 +21,13 @@ class KalaWaveBackground extends StatelessWidget {
       borderRadius: borderRadius,
       child: Container(
         decoration: BoxDecoration(color: color),
-        child: CustomPaint(
-          painter: _WaveLinePainter(),
-          child: Padding(
-            padding: padding,
-            child: child,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _WaveLinePainter(),
+            child: Padding(
+              padding: padding,
+              child: child,
+            ),
           ),
         ),
       ),

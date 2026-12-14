@@ -25,24 +25,61 @@ class TaskDetailScreen extends ConsumerStatefulWidget {
 
 class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   Timer? _countdownTimer;
-  DateTime _now = DateTime.now();
+  Duration? _currentTickInterval;
+  DateTime? _trackedDeadline;
+  bool _trackedCompleted = false;
+  final ValueNotifier<DateTime> _nowNotifier = ValueNotifier<DateTime>(
+    DateTime.now(),
+  );
   bool _isMutating = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() {
-        _now = DateTime.now();
-      });
-    });
-  }
 
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _nowNotifier.dispose();
     super.dispose();
+  }
+
+  void _cancelCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _currentTickInterval = null;
+    _trackedDeadline = null;
+    _trackedCompleted = false;
+  }
+
+  void _scheduleNextTick(DateTime? effectiveDeadline, bool isCompleted) {
+    if (isCompleted || effectiveDeadline == null) {
+      _cancelCountdownTimer();
+      return;
+    }
+
+    final diff = effectiveDeadline
+        .toUtc()
+        .difference(_nowNotifier.value.toUtc());
+    final interval = diff.abs() < const Duration(minutes: 10)
+        ? const Duration(seconds: 1)
+        : const Duration(seconds: 30);
+
+    if (_countdownTimer != null &&
+        _countdownTimer!.isActive &&
+        _currentTickInterval == interval &&
+        _trackedDeadline == effectiveDeadline &&
+        _trackedCompleted == isCompleted) {
+      return;
+    }
+
+    _countdownTimer?.cancel();
+    _currentTickInterval = interval;
+    _trackedDeadline = effectiveDeadline;
+    _trackedCompleted = isCompleted;
+    _countdownTimer = Timer(interval, () {
+      if (!mounted) return;
+      _countdownTimer = null;
+      _currentTickInterval = null;
+      _nowNotifier.value = DateTime.now();
+      _scheduleNextTick(_trackedDeadline, _trackedCompleted);
+    });
   }
 
   Future<void> _toggleCompleted(Task task) async {
@@ -329,6 +366,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       data: (task) {
         if (task == null) {
+          _cancelCountdownTimer();
           return Scaffold(
             appBar: _buildAppBar(context),
             body: Center(
@@ -354,6 +392,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           );
         }
 
+        final effectiveDeadline = task.deadline ?? task.localTargetDeadline;
+        _scheduleNextTick(effectiveDeadline, task.isCompleted);
         final isManual = task.source == 'MANUAL';
         final validUri = _validHttpsUri(task.activityUrl);
         final plainDescription = (task.description ?? '').trim();
@@ -430,12 +470,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               children: [
                 _TaskHeader(task: task),
                 const SizedBox(height: 16),
-                _CountdownCard(
-                  task: task,
-                  now: _now,
-                  isBusy: _isMutating,
-                  onPickTarget: () => _pickLocalTargetDeadline(task),
-                  onClearTarget: () => _clearLocalTargetDeadline(task),
+                ValueListenableBuilder<DateTime>(
+                  valueListenable: _nowNotifier,
+                  builder: (context, now, _) => _CountdownCard(
+                    task: task,
+                    now: now,
+                    isBusy: _isMutating,
+                    onPickTarget: () => _pickLocalTargetDeadline(task),
+                    onClearTarget: () => _clearLocalTargetDeadline(task),
+                  ),
                 ),
                 if (showStatusCard) ...[
                   const SizedBox(height: 16),

@@ -25,10 +25,15 @@ class _CeloeSsoWebViewScreenState extends State<CeloeSsoWebViewScreen> {
   late final String _launchUrl;
   late final WebViewController _controller;
 
-  int _progress = 0;
-  bool _isLoading = true;
+  final ValueNotifier<int> _progressNotifier = ValueNotifier<int>(0);
   bool _hasCompleted = false;
   String? _errorMessage;
+
+  @override
+  void dispose() {
+    _progressNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -45,28 +50,20 @@ class _CeloeSsoWebViewScreenState extends State<CeloeSsoWebViewScreen> {
         NavigationDelegate(
           onProgress: (progress) {
             if (!mounted) return;
-            setState(() {
-              _progress = progress;
-              _isLoading = progress < 100;
-            });
+            _progressNotifier.value = progress;
           },
           onPageStarted: (_) {
             if (!mounted) return;
-            setState(() {
-              _isLoading = true;
-            });
+            _progressNotifier.value = 0;
           },
           onPageFinished: (_) {
             if (!mounted) return;
-            setState(() {
-              _isLoading = false;
-              _progress = 100;
-            });
+            _progressNotifier.value = 100;
           },
           onWebResourceError: (error) {
             if (!mounted || error.isForMainFrame != true) return;
+            _progressNotifier.value = 100;
             setState(() {
-              _isLoading = false;
               _errorMessage =
                   'Halaman SSO gagal dimuat (${error.description}). Coba muat ulang.';
             });
@@ -120,11 +117,12 @@ class _CeloeSsoWebViewScreenState extends State<CeloeSsoWebViewScreen> {
   }
 
   void _reload() {
-    setState(() {
-      _errorMessage = null;
-      _isLoading = true;
-      _progress = 0;
-    });
+    _progressNotifier.value = 0;
+    if (_errorMessage != null) {
+      setState(() {
+        _errorMessage = null;
+      });
+    }
     _controller.loadRequest(Uri.parse(_launchUrl));
   }
 
@@ -172,11 +170,16 @@ class _CeloeSsoWebViewScreenState extends State<CeloeSsoWebViewScreen> {
               ],
             ),
           ),
-          if (_isLoading)
-            LinearProgressIndicator(
-              value: _progress > 0 && _progress < 100 ? _progress / 100.0 : null,
-              minHeight: 2,
-            ),
+          ValueListenableBuilder<int>(
+            valueListenable: _progressNotifier,
+            builder: (context, progress, _) {
+              if (progress >= 100) return const SizedBox.shrink();
+              return LinearProgressIndicator(
+                value: progress > 0 && progress < 100 ? progress / 100.0 : null,
+                minHeight: 2,
+              );
+            },
+          ),
           if (_errorMessage != null)
             Container(
               width: double.infinity,

@@ -36,29 +36,62 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Timer? _ticker;
-  late DateTime _now;
+  Duration? _currentTickInterval;
+  List<Task> _latestTasks = const <Task>[];
+  final ValueNotifier<DateTime> _nowNotifier = ValueNotifier<DateTime>(
+    DateTime.now(),
+  );
   int _selectedTabIndex = 0;
   int? _selectedCourseId;
   String? _selectedModuleType;
   bool _isSyncing = false;
 
   @override
-  void initState() {
-    super.initState();
-    _now = DateTime.now();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {
-          _now = DateTime.now();
-        });
-      }
-    });
-  }
-
-  @override
   void dispose() {
     _ticker?.cancel();
+    _nowNotifier.dispose();
     super.dispose();
+  }
+
+  Duration? _computeTickInterval(List<Task> tasks, DateTime now) {
+    var hasDeadline = false;
+    final nowUtc = now.toUtc();
+    for (final task in tasks) {
+      if (task.isCompleted) continue;
+      final effective = task.deadline ?? task.localTargetDeadline;
+      if (effective == null) continue;
+      hasDeadline = true;
+      final diff = effective.toUtc().difference(nowUtc);
+      if (diff.abs() < const Duration(minutes: 10)) {
+        return const Duration(seconds: 1);
+      }
+    }
+    return hasDeadline ? const Duration(seconds: 30) : null;
+  }
+
+  void _scheduleNextTick(List<Task> tasks) {
+    _latestTasks = tasks;
+    final interval = _computeTickInterval(tasks, _nowNotifier.value);
+    if (interval == null) {
+      _ticker?.cancel();
+      _ticker = null;
+      _currentTickInterval = null;
+      return;
+    }
+    if (_ticker != null &&
+        _ticker!.isActive &&
+        _currentTickInterval == interval) {
+      return;
+    }
+    _ticker?.cancel();
+    _currentTickInterval = interval;
+    _ticker = Timer(interval, () {
+      if (!mounted) return;
+      _ticker = null;
+      _currentTickInterval = null;
+      _nowNotifier.value = DateTime.now();
+      _scheduleNextTick(_latestTasks);
+    });
   }
 
   Future<void> _runSync() async {
@@ -116,7 +149,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (refreshed != null) {
         await notificationService.scheduleNotificationsForTask(
           refreshed,
-          now: _now,
+          now: _nowNotifier.value,
         );
       }
     }
@@ -164,12 +197,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     });
   }
 
-  int _countActive(List<Task> tasks) {
+  int _countActive(List<Task> tasks, DateTime now) {
     var count = 0;
     for (final task in tasks) {
       if (task.isCompleted) continue;
       final effective = task.deadline ?? task.localTargetDeadline;
-      if (CountdownFormatter.classify(effective, _now) !=
+      if (CountdownFormatter.classify(effective, now) !=
           UrgencyBucket.overdue) {
         count++;
       }
@@ -177,12 +210,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return count;
   }
 
-  int _countOverdue(List<Task> tasks) {
+  int _countOverdue(List<Task> tasks, DateTime now) {
     var count = 0;
     for (final task in _filterTasks(tasks)) {
       if (task.isCompleted) continue;
       final effective = task.deadline ?? task.localTargetDeadline;
-      if (CountdownFormatter.classify(effective, _now) ==
+      if (CountdownFormatter.classify(effective, now) ==
           UrgencyBucket.overdue) {
         count++;
       }
@@ -213,11 +246,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final logs = logsAsync.asData?.value ?? const <SyncLog>[];
     final lastLog = logs.isNotEmpty ? logs.first : null;
     final allLoadedTasks = tasksAsync.asData?.value ?? const <Task>[];
-    final activeTasksCount = _countActive(allLoadedTasks);
-    final overdueCount = _countOverdue(allLoadedTasks);
-    final headerSummary = tasksAsync.hasValue
-        ? (activeTasksCount > 0 ? '$activeTasksCount tugas aktif' : 'Semua beres')
-        : 'Memuat tugas';
+    _scheduleNextTick(allLoadedTasks);
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -240,12 +269,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              headerSummary,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-              ),
+            ValueListenableBuilder<DateTime>(
+              valueListenable: _nowNotifier,
+              builder: (context, now, _) {
+                final activeTasksCount = _countActive(allLoadedTasks, now);
+                final headerSummary = tasksAsync.hasValue
+                    ? (activeTasksCount > 0
+                        ? '$activeTasksCount tugas aktif'
+                        : 'Semua beres')
+                    : 'Memuat tugas';
+                return Text(
+                  headerSummary,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -313,14 +353,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Tugas',
             ),
             NavigationDestination(
-              icon: Badge.count(
-                count: overdueCount,
-                isLabelVisible: overdueCount > 0,
+              icon: ValueListenableBuilder<DateTime>(
+                valueListenable: _nowNotifier,
+                builder: (context, now, child) {
+                  final overdueCount = _countOverdue(allLoadedTasks, now);
+                  return Badge.count(
+                    count: overdueCount,
+                    isLabelVisible: overdueCount > 0,
+                    child: child,
+                  );
+                },
                 child: const Icon(Icons.schedule_outlined),
               ),
-              selectedIcon: Badge.count(
-                count: overdueCount,
-                isLabelVisible: overdueCount > 0,
+              selectedIcon: ValueListenableBuilder<DateTime>(
+                valueListenable: _nowNotifier,
+                builder: (context, now, child) {
+                  final overdueCount = _countOverdue(allLoadedTasks, now);
+                  return Badge.count(
+                    count: overdueCount,
+                    isLabelVisible: overdueCount > 0,
+                    child: child,
+                  );
+                },
                 child: const Icon(Icons.schedule_rounded),
               ),
               label: 'Terlewat',
@@ -345,30 +399,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         data: (allVisibleTasks) {
           final filtered = _filterTasks(allVisibleTasks);
-          final activeTasks = <Task>[];
-          final overdueTasks = <Task>[];
-          final completedTasks = <Task>[];
-
-          for (final task in filtered) {
-            if (task.isCompleted) {
-              completedTasks.add(task);
-              continue;
-            }
-            final effective = task.deadline ?? task.localTargetDeadline;
-            if (CountdownFormatter.classify(effective, _now) ==
-                UrgencyBucket.overdue) {
-              overdueTasks.add(task);
-            } else {
-              activeTasks.add(task);
-            }
-          }
-
-          overdueTasks.sort((a, b) {
-            final da = (a.deadline ?? a.localTargetDeadline)!;
-            final db = (b.deadline ?? b.localTargetDeadline)!;
-            return db.compareTo(da);
-          });
-          completedTasks.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
           return Column(
             children: [
@@ -391,11 +421,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _runSync,
-                  child: _buildTabContent(
-                    activeTasks: activeTasks,
-                    overdueTasks: overdueTasks,
-                    completedTasks: completedTasks,
-                    hasAnyTasks: allVisibleTasks.isNotEmpty,
+                  child: ValueListenableBuilder<DateTime>(
+                    valueListenable: _nowNotifier,
+                    builder: (context, now, _) {
+                      final activeTasks = <Task>[];
+                      final overdueTasks = <Task>[];
+                      final completedTasks = <Task>[];
+
+                      for (final task in filtered) {
+                        if (task.isCompleted) {
+                          completedTasks.add(task);
+                          continue;
+                        }
+                        final effective =
+                            task.deadline ?? task.localTargetDeadline;
+                        if (CountdownFormatter.classify(effective, now) ==
+                            UrgencyBucket.overdue) {
+                          overdueTasks.add(task);
+                        } else {
+                          activeTasks.add(task);
+                        }
+                      }
+
+                      overdueTasks.sort((a, b) {
+                        final da = (a.deadline ?? a.localTargetDeadline)!;
+                        final db = (b.deadline ?? b.localTargetDeadline)!;
+                        return db.compareTo(da);
+                      });
+                      completedTasks.sort(
+                        (a, b) => b.updatedAt.compareTo(a.updatedAt),
+                      );
+
+                      return _buildTabContent(
+                        activeTasks: activeTasks,
+                        overdueTasks: overdueTasks,
+                        completedTasks: completedTasks,
+                        hasAnyTasks: allVisibleTasks.isNotEmpty,
+                        now: now,
+                      );
+                    },
                   ),
                 ),
               ),
@@ -411,13 +475,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     required List<Task> overdueTasks,
     required List<Task> completedTasks,
     required bool hasAnyTasks,
+    required DateTime now,
   }) {
     if (_selectedTabIndex == 0) {
-      return _buildActiveTab(activeTasks, hasAnyTasks: hasAnyTasks);
+      return _buildActiveTab(
+        activeTasks,
+        hasAnyTasks: hasAnyTasks,
+        now: now,
+      );
     }
     if (_selectedTabIndex == 1) {
       return _buildFlatTab(
         tasks: overdueTasks,
+        now: now,
         emptyIcon: Icons.schedule_rounded,
         emptyTitle: 'Tidak ada yang terlewat',
         emptySubtitle: _hasActiveFilter
@@ -427,6 +497,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     return _buildFlatTab(
       tasks: completedTasks,
+      now: now,
       emptyIcon: Icons.done_all_rounded,
       emptyTitle: 'Belum ada yang selesai',
       emptySubtitle: _hasActiveFilter
@@ -438,6 +509,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _buildActiveTab(
     List<Task> activeTasks, {
     required bool hasAnyTasks,
+    required DateTime now,
   }) {
     if (activeTasks.isEmpty) {
       return _EmptyScrollableState(
@@ -459,7 +531,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     for (final task in activeTasks) {
       final effective = task.deadline ?? task.localTargetDeadline;
-      switch (CountdownFormatter.classify(effective, _now)) {
+      switch (CountdownFormatter.classify(effective, now)) {
         case UrgencyBucket.critical:
           critical.add(task);
         case UrgencyBucket.upcoming:
@@ -531,42 +603,62 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
     ];
 
-    return ListView(
+    final items = <_DashboardListItem>[];
+    for (var g = 0; g < groups.length; g++) {
+      final group = groups[g];
+      items.add(_HeaderItem(group, topSpacing: g > 0 ? 24 : 0));
+      for (final task in group.tasks) {
+        if (task.id == featuredTaskId) {
+          items.add(_FeaturedItem(task, topSpacing: 12));
+        } else {
+          items.add(_TaskItem(task, topSpacing: 12));
+        }
+      }
+    }
+
+    return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-      children: [
-        for (var g = 0; g < groups.length; g++) ...[
-          if (g > 0) const SizedBox(height: 24),
-          _GroupHeader(group: groups[g]),
-          const SizedBox(height: 12),
-          for (var i = 0; i < groups[g].tasks.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            if (groups[g].tasks[i].id == featuredTaskId)
-              _FeaturedTaskCard(
-                key: ValueKey('featured_task_card_${groups[g].tasks[i].id}'),
-                task: groups[g].tasks[i],
-                now: _now,
-                onTap: () => widget.onOpenTask(groups[g].tasks[i].id),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return switch (item) {
+          _HeaderItem(:final group, :final topSpacing) => topSpacing > 0
+              ? Padding(
+                  padding: EdgeInsets.only(top: topSpacing),
+                  child: _GroupHeader(group: group),
+                )
+              : _GroupHeader(group: group),
+          _FeaturedItem(:final task, :final topSpacing) => Padding(
+              padding: EdgeInsets.only(top: topSpacing),
+              child: _FeaturedTaskCard(
+                key: ValueKey('featured_task_card_${task.id}'),
+                task: task,
+                now: now,
+                onTap: () => widget.onOpenTask(task.id),
                 onToggleCompleted: (completed) =>
-                    _handleToggleCompleted(groups[g].tasks[i], completed),
-              )
-            else
-              TaskCard(
-                key: ValueKey('task_card_${groups[g].tasks[i].id}'),
-                task: groups[g].tasks[i],
-                now: _now,
-                onTap: () => widget.onOpenTask(groups[g].tasks[i].id),
-                onToggleCompleted: (completed) =>
-                    _handleToggleCompleted(groups[g].tasks[i], completed),
+                    _handleToggleCompleted(task, completed),
               ),
-          ],
-        ],
-      ],
+            ),
+          _TaskItem(:final task, :final topSpacing) => Padding(
+              padding: EdgeInsets.only(top: topSpacing),
+              child: TaskCard(
+                key: ValueKey('task_card_${task.id}'),
+                task: task,
+                now: now,
+                onTap: () => widget.onOpenTask(task.id),
+                onToggleCompleted: (completed) =>
+                    _handleToggleCompleted(task, completed),
+              ),
+            ),
+        };
+      },
     );
   }
 
   Widget _buildFlatTab({
     required List<Task> tasks,
+    required DateTime now,
     required IconData emptyIcon,
     required String emptyTitle,
     String? emptySubtitle,
@@ -580,24 +672,53 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
     }
 
-    return ListView.separated(
+    return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
       itemCount: tasks.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final task = tasks[index];
-        return TaskCard(
+        final card = TaskCard(
           key: ValueKey('task_card_${task.id}'),
           task: task,
-          now: _now,
+          now: now,
           onTap: () => widget.onOpenTask(task.id),
           onToggleCompleted: (completed) =>
               _handleToggleCompleted(task, completed),
         );
+        if (index == 0) return card;
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: card,
+        );
       },
     );
   }
+}
+
+sealed class _DashboardListItem {
+  const _DashboardListItem();
+}
+
+final class _HeaderItem extends _DashboardListItem {
+  const _HeaderItem(this.group, {required this.topSpacing});
+
+  final _TaskGroup group;
+  final double topSpacing;
+}
+
+final class _FeaturedItem extends _DashboardListItem {
+  const _FeaturedItem(this.task, {required this.topSpacing});
+
+  final Task task;
+  final double topSpacing;
+}
+
+final class _TaskItem extends _DashboardListItem {
+  const _TaskItem(this.task, {required this.topSpacing});
+
+  final Task task;
+  final double topSpacing;
 }
 
 class _TaskGroup {

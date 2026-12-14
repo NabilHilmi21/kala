@@ -53,9 +53,14 @@ class _SpyNotificationService extends NotificationService {
   Future<void> scheduleNotificationsForTask(
     Task task, {
     DateTime? now,
+    List<ReminderRule>? preloadedRules,
   }) async {
     scheduledTasks.add(task);
-    await super.scheduleNotificationsForTask(task, now: now);
+    await super.scheduleNotificationsForTask(
+      task,
+      now: now,
+      preloadedRules: preloadedRules,
+    );
   }
 
   @override
