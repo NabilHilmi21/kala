@@ -189,11 +189,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Izin Notifikasi'), findsOneWidget);
-    expect(find.text('Izin Alarm Akurat'), findsOneWidget);
-    expect(find.text('Bebas Optimasi Baterai'), findsOneWidget);
+    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('Alarm tepat waktu'), findsOneWidget);
+    expect(find.text('Bebas optimasi baterai'), findsOneWidget);
     expect(find.text('Aktif'), findsNWidgets(2));
-    expect(find.text('Perlu Izin'), findsOneWidget);
+    expect(find.text('Perlu izin'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(2));
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
     expect(find.text('Aktifkan'), findsOneWidget);
@@ -239,7 +239,7 @@ void main() {
     expect(find.text('H-30 Menit'), findsOneWidget);
 
     // Add a custom reminder rule: 2 Hari -> H-2 Hari (2880 minutes).
-    await tester.tap(find.text('Tambah Aturan'));
+    await tester.tap(find.text('Tambah'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), '2');
@@ -274,7 +274,7 @@ void main() {
     expect(hiddenIds, contains(101));
 
     // Verify sync log & account section render and sign out clears state.
-    final signOutButton = find.text('Keluar dan hapus kredensial');
+    final signOutButton = find.widgetWithText(OutlinedButton, 'Keluar');
     await tester.scrollUntilVisible(
       signOutButton,
       300,
@@ -287,7 +287,7 @@ void main() {
 
     await tester.tap(signOutButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Keluar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
     await tester.pumpAndSettle();
 
     expect(storage.cleared, isTrue);

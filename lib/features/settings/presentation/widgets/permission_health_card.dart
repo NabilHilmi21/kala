@@ -125,73 +125,76 @@ class _PermissionHealthCardState extends State<PermissionHealthCard>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.kalaColors;
+    final colors = theme.colorScheme;
+    final semantics = context.kalaColors;
     final items = [
       _PermissionEntry(
-        title: 'Izin Notifikasi',
-        description: 'Menampilkan pengingat sebelum tenggat.',
+        title: 'Notifikasi',
         icon: Icons.notifications_outlined,
         granted: _statuses[PermissionHealthCard.notificationKey] ?? false,
         permission: Permission.notification,
       ),
       _PermissionEntry(
-        title: 'Izin Alarm Akurat',
-        description: 'Menjadwalkan alarm pada menit yang tepat.',
+        title: 'Alarm tepat waktu',
         icon: Icons.alarm_outlined,
         granted: _statuses[PermissionHealthCard.exactAlarmKey] ?? false,
         permission: Permission.scheduleExactAlarm,
       ),
       _PermissionEntry(
-        title: 'Bebas Optimasi Baterai',
-        description: 'Menjaga sinkronisasi latar belakang tetap aktif.',
+        title: 'Bebas optimasi baterai',
         icon: Icons.battery_saver_outlined,
         granted: _statuses[PermissionHealthCard.batteryOptimizationKey] ?? false,
         permission: Permission.ignoreBatteryOptimizations,
       ),
     ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Status Izin Perangkat',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8, bottom: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Izin perangkat',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: _openSystemSettings,
-                  icon: const Icon(Icons.settings_outlined, size: 18),
-                  label: const Text('Pengaturan'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Divider(),
-            if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else
-              for (var i = 0; i < items.length; i++) ...[
-                _PermissionRow(
-                  entry: items[i],
-                  colors: colors,
-                  onRequest: () => _requestPermission(items[i].permission),
-                ),
-                if (i < items.length - 1) const Divider(),
-              ],
-          ],
+              ),
+              TextButton(
+                onPressed: _openSystemSettings,
+                child: const Text('Pengaturan'),
+              ),
+            ],
+          ),
         ),
-      ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: _isLoading
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++) ...[
+                        _PermissionRow(
+                          entry: items[i],
+                          semantics: semantics,
+                          onRequest: () =>
+                              _requestPermission(items[i].permission),
+                        ),
+                        if (i < items.length - 1) const Divider(),
+                      ],
+                    ],
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -199,14 +202,12 @@ class _PermissionHealthCardState extends State<PermissionHealthCard>
 class _PermissionEntry {
   const _PermissionEntry({
     required this.title,
-    required this.description,
     required this.icon,
     required this.granted,
     required this.permission,
   });
 
   final String title;
-  final String description;
   final IconData icon;
   final bool granted;
   final Permission permission;
@@ -215,32 +216,31 @@ class _PermissionEntry {
 class _PermissionRow extends StatelessWidget {
   const _PermissionRow({
     required this.entry,
-    required this.colors,
+    required this.semantics,
     required this.onRequest,
   });
 
   final _PermissionEntry entry;
-  final KalaSemanticColors colors;
+  final KalaSemanticColors semantics;
   final VoidCallback onRequest;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusColor = entry.granted ? colors.success : colors.upcoming;
+    final statusColor = entry.granted ? semantics.success : semantics.upcoming;
     final statusSurface =
-        entry.granted ? colors.successSurface : colors.upcomingSurface;
+        entry.granted ? semantics.successSurface : semantics.upcomingSurface;
     final statusIcon = entry.granted
         ? Icons.check_circle_outline
         : Icons.warning_amber_rounded;
-    final statusText = entry.granted ? 'Aktif' : 'Perlu Izin';
+    final statusText = entry.granted ? 'Aktif' : 'Perlu izin';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 entry.icon,
@@ -249,34 +249,22 @@ class _PermissionRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.title,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      entry.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  entry.title,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
+                  horizontal: 10,
+                  vertical: 5,
                 ),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: statusSurface,
-                  borderRadius: BorderRadius.circular(6),
+                  shape: const StadiumBorder(),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -299,13 +287,13 @@ class _PermissionRow extends StatelessWidget {
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
-              child: OutlinedButton(
+              child: FilledButton.tonal(
                 onPressed: onRequest,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
+                    horizontal: 18,
+                    vertical: 8,
                   ),
                 ),
                 child: const Text('Aktifkan'),

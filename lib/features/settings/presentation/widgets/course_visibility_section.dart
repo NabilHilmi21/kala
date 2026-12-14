@@ -10,51 +10,47 @@ class CourseVisibilitySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final coursesAsync = ref.watch(allCoursesProvider);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Visibilitas Mata Kuliah',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8, bottom: 10),
+          child: Text(
+            'Mata kuliah',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Mata kuliah nonaktif disembunyikan dari Dashboard dan dilewati saat sinkronisasi.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Divider(),
-            coursesAsync.when(
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: coursesAsync.when(
               loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: 20),
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (_, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(
-                  'Gagal memuat daftar mata kuliah.',
+                  'Gagal memuat mata kuliah.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
+                    color: colors.error,
                   ),
                 ),
               ),
               data: (courses) {
                 if (courses.isEmpty) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Belum ada mata kuliah tersinkronisasi.',
+                      'Belum ada mata kuliah.',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   );
@@ -74,7 +70,12 @@ class CourseVisibilitySection extends ConsumerWidget {
                         ),
                         subtitle: courses[i].shortname.isNotEmpty &&
                                 courses[i].shortname != courses[i].fullname
-                            ? Text(courses[i].shortname)
+                            ? Text(
+                                courses[i].shortname,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              )
                             : null,
                         onChanged: (visible) async {
                           final courseId = courses[i].courseId;
@@ -99,9 +100,9 @@ class CourseVisibilitySection extends ConsumerWidget {
                 );
               },
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -5,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/countdown_formatter.dart';
 
 /// Form screen for creating or editing a manual task stored locally in Drift.
 class ManualTaskFormScreen extends ConsumerStatefulWidget {
@@ -173,29 +171,28 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final semantics = context.kalaColors;
     final coursesAsync = ref.watch(visibleCoursesProvider);
     final dateLabel = DateFormat('dd MMM yyyy').format(_selectedDateWib);
     final hourStr = _selectedTimeWib.hour.toString().padLeft(2, '0');
     final minuteStr = _selectedTimeWib.minute.toString().padLeft(2, '0');
     final timeLabel = '$hourStr:$minuteStr WIB';
 
+    final fieldLabelStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: colors.onSurfaceVariant,
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah Tugas Manual' : 'Tambah Tugas Manual'),
+        title: Text(_isEditing ? 'Ubah tugas' : 'Tambah tugas'),
       ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              Text(
-                'Judul',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text('Judul', style: fieldLabelStyle),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleController,
@@ -211,13 +208,8 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Mata Kuliah',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const SizedBox(height: 20),
+              Text('Mata kuliah', style: fieldLabelStyle),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _courseController,
@@ -231,7 +223,7 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                 data: (courses) {
                   if (courses.isEmpty) return const SizedBox.shrink();
                   return Padding(
-                    padding: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.only(top: 12),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -252,13 +244,8 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                 loading: () => const SizedBox.shrink(),
                 error: (_, _) => const SizedBox.shrink(),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Tanggal & Jam Tenggat',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const SizedBox(height: 20),
+              Text('Tenggat', style: fieldLabelStyle),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -268,37 +255,23 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                       icon: Icons.calendar_today_outlined,
                       label: 'Tanggal',
                       value: dateLabel,
-                      borderColor: semantics.border,
                       onTap: _pickDate,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     flex: 2,
                     child: _PickerTile(
                       icon: Icons.schedule_outlined,
                       label: 'Jam',
                       value: timeLabel,
-                      borderColor: semantics.border,
                       onTap: _pickTime,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Jadwal aktif: ${CountdownFormatter.formatWibDateTime(_selectedDeadlineUtc)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Catatan',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const SizedBox(height: 20),
+              Text('Catatan', style: fieldLabelStyle),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _notesController,
@@ -306,28 +279,27 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                 minLines: 3,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: 'Catatan tambahan atau daftar poin (opsional)',
+                  hintText: 'Opsional',
                   alignLabelWithHint: true,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: _isSaving ? null : _save,
-                  icon: _isSaving
+                  child: _isSaving
                       ? SizedBox(
-                          width: 18,
-                          height: 18,
+                          width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: colors.onPrimary,
                           ),
                         )
-                      : const Icon(Icons.check),
-                  label: Text(
-                    _isEditing ? 'Simpan Perubahan' : 'Simpan Tugas',
-                  ),
+                      : Text(
+                          _isEditing ? 'Simpan perubahan' : 'Simpan tugas',
+                        ),
                 ),
               ),
             ],
@@ -343,14 +315,12 @@ class _PickerTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
-    required this.borderColor,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
-  final Color borderColor;
   final VoidCallback onTap;
 
   @override
@@ -359,34 +329,31 @@ class _PickerTile extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Material(
-      color: colors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: borderColor),
-      ),
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: colors.primary),
-              const SizedBox(width: 10),
+              Icon(icon, size: 20, color: colors.primary),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       label,
-                      style: theme.textTheme.labelSmall?.copyWith(
+                      style: theme.textTheme.labelMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       value,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,

@@ -141,7 +141,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Empty title should fail validation.
-      final saveButton = find.text('Simpan Tugas');
+      final saveButton = find.text('Simpan tugas');
       await scrollTo(tester, saveButton);
       await tester.tap(saveButton);
       await tester.pumpAndSettle();
@@ -227,9 +227,9 @@ void main() {
         find.text('Kerjakan tugas ini sebelum batas waktu.'),
         findsOneWidget,
       );
-      expect(find.text('Buka di CeLOE'), findsOneWidget);
 
       // Default global rules should render.
+      await scrollTo(tester, find.text('H-1 Hari'));
       expect(find.text('H-1 Hari'), findsOneWidget);
       expect(find.text('H-3 Jam'), findsOneWidget);
       expect(find.text('H-30 Menit'), findsOneWidget);
@@ -252,29 +252,33 @@ void main() {
       expect(updated?.isMuted, isFalse);
       expect(notifications.scheduledTasks.map((t) => t.id), contains(task.id));
 
-      // Toggle "Tandai Selesai" -> marks completed and cancels alarms.
-      final completeButton = find.text('Tandai Selesai');
+      // Bottom action: Buka di CeLOE renders for valid HTTPS URL.
+      await scrollTo(tester, find.text('Buka di CeLOE'));
+      expect(find.text('Buka di CeLOE'), findsOneWidget);
+
+      // Toggle "Tandai selesai" -> marks completed and cancels alarms.
+      final completeButton = find.text('Tandai selesai');
       await scrollTo(tester, completeButton);
       await tester.tap(completeButton);
       await tester.pumpAndSettle();
 
       updated = await db.taskDao.getTaskById(task.id);
       expect(updated?.isCompleted, isTrue);
-      expect(find.text('Buka Kembali'), findsOneWidget);
+      expect(find.text('Buka kembali'), findsOneWidget);
       expect(
         notifications.cancelledTaskIds.where((id) => id == task.id).length,
         greaterThanOrEqualTo(2),
       );
 
       // Reopen task -> marks incomplete and reschedules alarms.
-      final reopenButton = find.text('Buka Kembali');
+      final reopenButton = find.text('Buka kembali');
       await scrollTo(tester, reopenButton);
       await tester.tap(reopenButton);
       await tester.pumpAndSettle();
 
       updated = await db.taskDao.getTaskById(task.id);
       expect(updated?.isCompleted, isFalse);
-      expect(find.text('Tandai Selesai'), findsOneWidget);
+      expect(find.text('Tandai selesai'), findsOneWidget);
       await cleanupTree(tester);
     });
 
@@ -315,7 +319,7 @@ void main() {
       // Non-https URL must not display "Buka di CeLOE".
       expect(find.text('Buka di CeLOE'), findsNothing);
 
-      final addReminderButton = find.text('Tambah Pengingat Khusus');
+      final addReminderButton = find.text('Tambah pengingat');
       await scrollTo(tester, addReminderButton);
       await tester.tap(addReminderButton);
       await tester.pumpAndSettle();
@@ -374,11 +378,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Target Tenggat Pribadi'), findsOneWidget);
+      expect(find.text('Atur target pribadi'), findsOneWidget);
       expect(find.byTooltip('Ubah tugas'), findsOneWidget);
       expect(find.byTooltip('Hapus tugas'), findsOneWidget);
 
-      final clearTargetButton = find.widgetWithText(OutlinedButton, 'Hapus');
+      final clearTargetButton = find.widgetWithText(TextButton, 'Hapus target');
       await scrollTo(tester, clearTargetButton);
       await tester.tap(clearTargetButton);
       await tester.pumpAndSettle();

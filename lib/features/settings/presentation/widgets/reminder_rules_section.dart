@@ -26,7 +26,7 @@ class ReminderRulesSection extends ConsumerWidget {
   Future<void> _showAddRuleDialog(BuildContext context, WidgetRef ref) async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => _AddReminderRuleDialog(
+      builder: (_) => _AddReminderRuleDialog(
         onSave: (offsetMinutes, label) async {
           await ref
               .read(appDatabaseProvider)
@@ -43,55 +43,58 @@ class ReminderRulesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final rulesAsync = ref.watch(reminderRulesProvider);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Aturan Pengingat',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8, bottom: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Pengingat',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () => _showAddRuleDialog(context, ref),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah Aturan'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Divider(),
-            rulesAsync.when(
+              ),
+              TextButton.icon(
+                onPressed: () => _showAddRuleDialog(context, ref),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Tambah'),
+              ),
+            ],
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: rulesAsync.when(
               loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: 20),
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (_, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(
-                  'Gagal memuat aturan pengingat.',
+                  'Gagal memuat pengingat.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
+                    color: colors.error,
                   ),
                 ),
               ),
               data: (rules) {
                 if (rules.isEmpty) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Belum ada aturan pengingat aktif. Tambahkan aturan baru untuk menjadwalkan alarm.',
+                      'Belum ada pengingat.',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   );
@@ -111,9 +114,9 @@ class ReminderRulesSection extends ConsumerWidget {
                 );
               },
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -133,26 +136,15 @@ class _ReminderRuleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  rule.label,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  '${rule.offsetMinutes} menit sebelum tenggat',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+            child: Text(
+              rule.label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Switch(
@@ -161,7 +153,7 @@ class _ReminderRuleRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: onDelete,
-            tooltip: 'Hapus aturan',
+            tooltip: 'Hapus pengingat',
             icon: const Icon(Icons.delete_outline),
           ),
         ],
@@ -234,7 +226,7 @@ class _AddReminderRuleDialogState extends State<_AddReminderRuleDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Tambah Aturan Pengingat'),
+      title: const Text('Tambah pengingat'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -244,13 +236,13 @@ class _AddReminderRuleDialogState extends State<_AddReminderRuleDialog> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
-              labelText: 'Waktu sebelum tenggat',
+              labelText: 'Sebelum tenggat',
               hintText: 'Contoh: 2',
               errorText: _errorText,
             ),
             autofocus: true,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           SegmentedButton<_ReminderUnit>(
             showSelectedIcon: false,
             segments: [
