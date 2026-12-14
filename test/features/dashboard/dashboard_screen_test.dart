@@ -8,7 +8,9 @@ import 'package:kala/core/providers/app_providers.dart';
 import 'package:kala/core/services/notification_service.dart';
 import 'package:kala/core/services/sync_repository.dart';
 import 'package:kala/core/theme/app_theme.dart';
+import 'package:kala/core/theme/wave_pattern.dart';
 import 'package:kala/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:kala/features/dashboard/presentation/widgets/task_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -312,9 +314,10 @@ void main() {
     await tester.tap(find.widgetWithText(ActionChip, 'Mata kuliah'));
     await tester.pumpAndSettle();
     expect(find.text('Semua mata kuliah'), findsOneWidget);
-    expect(find.text('Basis Data'), findsOneWidget);
+    final courseOption = find.widgetWithText(ListTile, 'Basis Data');
+    expect(courseOption, findsOneWidget);
 
-    await tester.tap(find.text('Basis Data'));
+    await tester.tap(courseOption);
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(ActionChip, 'BDT'), findsOneWidget);
@@ -391,6 +394,78 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(retryTapped, isTrue);
+
+    await disposeTree(tester);
+  });
+
+  testWidgets(
+      'completes both featured dark wave card and regular white TaskCard without middle dots',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    await insertTask(
+      title: 'Tugas Hero Terdekat',
+      courseName: 'Pemrograman Mobile',
+      moduleType: 'assign',
+      deadline: now.add(const Duration(hours: 5)),
+    );
+    await insertTask(
+      title: 'Kuis Reguler',
+      courseName: 'Basis Data',
+      moduleType: 'quiz',
+      deadline: now.add(const Duration(days: 2)),
+    );
+
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+
+    // First task renders as dark wave hero card, second renders as white TaskCard.
+    final featuredCard = find.byType(KalaWaveBackground);
+    expect(featuredCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: featuredCard,
+        matching: find.text('Tugas Hero Terdekat'),
+      ),
+      findsOneWidget,
+    );
+
+    final regularCard = find.byType(TaskCard);
+    expect(regularCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: regularCard,
+        matching: find.text('Kuis Reguler'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: regularCard,
+        matching: find.text('Basis Data'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('·'), findsNothing);
+
+    // Complete the regular white TaskCard first.
+    await tester.tap(
+      find.descendant(of: regularCard, matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kuis Reguler'), findsNothing);
+    expect(find.text('1 tugas aktif'), findsOneWidget);
+
+    // Complete the featured dark wave hero card next.
+    await tester.tap(
+      find.descendant(of: featuredCard, matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tugas Hero Terdekat'), findsNothing);
+    expect(find.text('Semua beres'), findsOneWidget);
+
+    final tasks = await db.select(db.tasks).get();
+    expect(tasks, hasLength(2));
+    expect(tasks.every((t) => t.isCompleted), isTrue);
 
     await disposeTree(tester);
   });

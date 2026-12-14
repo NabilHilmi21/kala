@@ -5,7 +5,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/countdown_formatter.dart';
 
-/// Clean Google Tasks-inspired task card with circular completion toggle and countdown pill.
+/// Crisp white task card with circular completion toggle and right-aligned countdown pill.
 class TaskCard extends StatelessWidget {
   const TaskCard({
     super.key,
@@ -23,14 +23,20 @@ class TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final colors = context.kalaColors;
+    final isDark = theme.brightness == Brightness.dark;
     final effectiveDeadline = task.deadline ?? task.localTargetDeadline;
-    final urgency = _resolveUrgency(colors, effectiveDeadline);
+    final pillStyle = _resolvePillStyle(
+      scheme: scheme,
+      colors: colors,
+      effectiveDeadline: effectiveDeadline,
+      isDark: isDark,
+    );
 
     final courseName = task.courseName.trim();
     final moduleLabel = AppConstants.moduleTypeLabel(task.moduleType);
-    final subtitle =
-        courseName.isNotEmpty ? '$courseName · $moduleLabel' : moduleLabel;
+    final subtitle = courseName.isNotEmpty ? courseName : moduleLabel;
 
     final String countdownLabel;
     if (task.isCompleted) {
@@ -44,7 +50,8 @@ class TaskCard extends StatelessWidget {
       );
     }
 
-    final scheme = theme.colorScheme;
+    final hasGrade = task.gradeRaw != null;
+    final isLocked = !hasGrade && task.lmsStatus == 'locked';
 
     return Card(
       color: scheme.surfaceContainerLowest,
@@ -52,16 +59,13 @@ class TaskCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(8, 14, 16, 14),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Semantics(
                 label: task.isCompleted
@@ -79,71 +83,62 @@ class TaskCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 2),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        task.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                          color: task.isCompleted
-                              ? scheme.onSurfaceVariant
-                              : scheme.onSurface,
-                          decoration: task.isCompleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      task.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.28,
+                        color: task.isCompleted
+                            ? scheme.onSurfaceVariant
+                            : scheme.onSurface,
+                        decoration: task.isCompleted
+                            ? TextDecoration.lineThrough
+                            : null,
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          _CountdownPill(
-                            label: countdownLabel,
-                            icon: urgency.icon,
-                            foreground: urgency.accent,
-                            background: urgency.surface,
-                          ),
-                          if (task.gradeRaw != null)
-                            _SecondaryPill(
-                              label: _formatGradeLabel(
-                                task.gradeRaw!,
-                                task.gradeMax,
-                              ),
-                              foreground: scheme.onSecondaryContainer,
-                              background: scheme.secondaryContainer,
-                            )
-                          else if (task.lmsStatus == 'locked')
-                            _SecondaryPill(
-                              label: 'Terkunci',
-                              icon: Icons.lock_outline_rounded,
-                              foreground: colors.upcoming,
-                              background: colors.upcomingSurface,
-                            ),
-                        ],
+                    ),
+                    if (hasGrade) ...[
+                      const SizedBox(height: 6),
+                      _MetaTag(
+                        label: _formatGradeLabel(task.gradeRaw!, task.gradeMax),
+                        foreground: scheme.onPrimaryContainer,
+                        background: scheme.primaryContainer,
+                      ),
+                    ] else if (isLocked) ...[
+                      const SizedBox(height: 6),
+                      _MetaTag(
+                        label: 'Terkunci',
+                        icon: Icons.lock_outline_rounded,
+                        foreground: colors.upcoming,
+                        background: colors.upcomingSurface,
                       ),
                     ],
-                  ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 10),
+              _CountdownPill(
+                label: countdownLabel,
+                foreground: pillStyle.foreground,
+                background: pillStyle.background,
               ),
             ],
           ),
@@ -152,48 +147,36 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  _UrgencyStyle _resolveUrgency(
-    KalaSemanticColors colors,
-    DateTime? effectiveDeadline,
-  ) {
+  _PillStyle _resolvePillStyle({
+    required ColorScheme scheme,
+    required KalaSemanticColors colors,
+    required DateTime? effectiveDeadline,
+    required bool isDark,
+  }) {
     if (task.isCompleted) {
-      return _UrgencyStyle(
-        icon: Icons.check_circle_rounded,
-        accent: colors.success,
-        surface: colors.successSurface,
+      return _PillStyle(
+        foreground: colors.success,
+        background: colors.successSurface,
       );
     }
 
     switch (CountdownFormatter.classify(effectiveDeadline, now)) {
       case UrgencyBucket.critical:
-        return _UrgencyStyle(
-          icon: Icons.timer_outlined,
-          accent: colors.critical,
-          surface: colors.criticalSurface,
+      case UrgencyBucket.overdue:
+        return _PillStyle(
+          foreground: isDark ? const Color(0xFF1A0A0A) : Colors.white,
+          background: colors.critical,
         );
       case UrgencyBucket.upcoming:
-        return _UrgencyStyle(
-          icon: Icons.schedule_rounded,
-          accent: colors.upcoming,
-          surface: colors.upcomingSurface,
-        );
       case UrgencyBucket.later:
-        return _UrgencyStyle(
-          icon: Icons.event_available_rounded,
-          accent: colors.later,
-          surface: colors.laterSurface,
+        return _PillStyle(
+          foreground: Colors.white,
+          background: isDark ? colors.darkSurfaceMuted : colors.darkSurface,
         );
       case UrgencyBucket.noDueDate:
-        return _UrgencyStyle(
-          icon: Icons.event_busy_rounded,
-          accent: colors.noDueDate,
-          surface: colors.noDueDateSurface,
-        );
-      case UrgencyBucket.overdue:
-        return _UrgencyStyle(
-          icon: Icons.warning_amber_rounded,
-          accent: colors.critical,
-          surface: colors.criticalSurface,
+        return _PillStyle(
+          foreground: colors.noDueDate,
+          background: colors.noDueDateSurface,
         );
     }
   }
@@ -213,62 +196,57 @@ class TaskCard extends StatelessWidget {
   }
 }
 
-class _UrgencyStyle {
-  const _UrgencyStyle({
-    required this.icon,
-    required this.accent,
-    required this.surface,
+class _PillStyle {
+  const _PillStyle({
+    required this.foreground,
+    required this.background,
   });
 
-  final IconData icon;
-  final Color accent;
-  final Color surface;
+  final Color foreground;
+  final Color background;
 }
 
 class _CountdownPill extends StatelessWidget {
   const _CountdownPill({
     required this.label,
-    required this.icon,
     required this.foreground,
     required this.background,
   });
 
   final String label;
-  final IconData icon;
   final Color foreground;
   final Color background;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: ShapeDecoration(
-        color: background,
-        shape: const StadiumBorder(),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: foreground),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTheme.tabularCountdownStyle(
-              (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w600,
-              ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 140),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: ShapeDecoration(
+          color: background,
+          shape: const StadiumBorder(),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.tabularCountdownStyle(
+            (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
+              fontSize: 12,
+              color: foreground,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _SecondaryPill extends StatelessWidget {
-  const _SecondaryPill({
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({
     required this.label,
     this.icon,
     required this.foreground,
@@ -284,7 +262,7 @@ class _SecondaryPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: ShapeDecoration(
         color: background,
         shape: const StadiumBorder(),
@@ -293,12 +271,12 @@ class _SecondaryPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: foreground),
-            const SizedBox(width: 5),
+            Icon(icon, size: 13, color: foreground),
+            const SizedBox(width: 4),
           ],
           Text(
             label,
-            style: theme.textTheme.labelMedium?.copyWith(
+            style: theme.textTheme.labelSmall?.copyWith(
               color: foreground,
               fontWeight: FontWeight.w600,
             ),
