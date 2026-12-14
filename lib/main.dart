@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'core/providers/app_providers.dart';
@@ -23,16 +23,18 @@ Future<void> main() async {
   tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
 
   final container = ProviderContainer();
-  await container.read(notificationServiceProvider).initialize(
-    onOpenTask: (taskId) {
-      kalaNavigatorKey.currentState?.push(
-        MaterialPageRoute<void>(
-          builder: (_) => TaskDetailScreen(taskId: taskId),
-        ),
-      );
-    },
-  );
-  await container.read(backgroundSyncServiceProvider).initialize();
+  await Future.wait([
+    container.read(notificationServiceProvider).initialize(
+      onOpenTask: (taskId) {
+        kalaNavigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => TaskDetailScreen(taskId: taskId),
+          ),
+        );
+      },
+    ),
+    container.read(backgroundSyncServiceProvider).initialize(),
+  ]);
 
   runApp(
     UncontrolledProviderScope(
