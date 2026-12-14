@@ -44,12 +44,22 @@ class TaskCard extends StatelessWidget {
       );
     }
 
+    final scheme = theme.colorScheme;
+
     return Card(
+      color: scheme.surfaceContainerLowest,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 18, 16),
+          padding: const EdgeInsets.fromLTRB(10, 14, 16, 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -65,7 +75,7 @@ class TaskCard extends StatelessWidget {
                     value: task.isCompleted,
                     onChanged: (_) => onToggleCompleted(!task.isCompleted),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
-                    activeColor: theme.colorScheme.primary,
+                    activeColor: scheme.primary,
                   ),
                 ),
               ),
@@ -81,28 +91,31 @@ class TaskCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w600,
+                          height: 1.3,
                           color: task.isCompleted
-                              ? theme.colorScheme.onSurfaceVariant
-                              : theme.colorScheme.onSurface,
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurface,
                           decoration: task.isCompleted
                               ? TextDecoration.lineThrough
                               : null,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
+                        runSpacing: 6,
                         children: [
                           _CountdownPill(
                             label: countdownLabel,
@@ -116,8 +129,8 @@ class TaskCard extends StatelessWidget {
                                 task.gradeRaw!,
                                 task.gradeMax,
                               ),
-                              foreground: theme.colorScheme.onSecondaryContainer,
-                              background: theme.colorScheme.secondaryContainer,
+                              foreground: scheme.onSecondaryContainer,
+                              background: scheme.secondaryContainer,
                             )
                           else if (task.lmsStatus == 'locked')
                             _SecondaryPill(

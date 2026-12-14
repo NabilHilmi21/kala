@@ -162,6 +162,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     });
   }
 
+  int _countActive(List<Task> tasks) {
+    var count = 0;
+    for (final task in tasks) {
+      if (task.isCompleted) continue;
+      final effective = task.deadline ?? task.localTargetDeadline;
+      if (CountdownFormatter.classify(effective, _now) !=
+          UrgencyBucket.overdue) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   int _countOverdue(List<Task> tasks) {
     var count = 0;
     for (final task in _filterTasks(tasks)) {
@@ -198,43 +211,77 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final logs = logsAsync.asData?.value ?? const <SyncLog>[];
     final lastLog = logs.isNotEmpty ? logs.first : null;
     final allLoadedTasks = tasksAsync.asData?.value ?? const <Task>[];
+    final activeTasksCount = _countActive(allLoadedTasks);
     final overdueCount = _countOverdue(allLoadedTasks);
+    final headerSummary = tasksAsync.hasValue
+        ? (activeTasksCount > 0 ? '$activeTasksCount tugas aktif' : 'Semua beres')
+        : 'Memuat tugas';
 
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        toolbarHeight: 72,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              AppConstants.appName,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              headerSummary,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton.filledTonal(
+                IconButton(
                   onPressed: _isSyncing ? null : _runSync,
                   tooltip: _isSyncing ? 'Menyinkronkan' : 'Sinkronkan',
                   style: IconButton.styleFrom(
-                    backgroundColor: scheme.surfaceContainerLow,
+                    fixedSize: const Size(44, 44),
+                    backgroundColor: scheme.surfaceContainerLowest,
                     foregroundColor: scheme.onSurface,
+                    disabledBackgroundColor: scheme.surfaceContainerLowest,
+                    shape: CircleBorder(
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
                   ),
                   icon: _isSyncing
                       ? const SizedBox(
-                          width: 20,
-                          height: 20,
+                          width: 18,
+                          height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.sync_rounded),
+                      : const Icon(Icons.sync_rounded, size: 20),
                 ),
-                const SizedBox(width: 6),
-                IconButton.filledTonal(
+                const SizedBox(width: 8),
+                IconButton(
                   onPressed: widget.onOpenSettings,
                   tooltip: 'Pengaturan',
                   style: IconButton.styleFrom(
-                    backgroundColor: scheme.surfaceContainerLow,
+                    fixedSize: const Size(44, 44),
+                    backgroundColor: scheme.surfaceContainerLowest,
                     foregroundColor: scheme.onSurface,
+                    shape: CircleBorder(
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
                   ),
-                  icon: const Icon(Icons.settings_outlined),
+                  icon: const Icon(Icons.settings_outlined, size: 20),
                 ),
               ],
             ),
@@ -246,36 +293,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         icon: const Icon(Icons.add_rounded),
         label: const Text('Tambah'),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedTabIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedTabIndex = index);
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.check_circle_outline_rounded),
-            selectedIcon: Icon(Icons.check_circle_rounded),
-            label: 'Tugas',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: scheme.outlineVariant),
           ),
-          NavigationDestination(
-            icon: Badge.count(
-              count: overdueCount,
-              isLabelVisible: overdueCount > 0,
-              child: const Icon(Icons.schedule_outlined),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.check_circle_outline_rounded),
+              selectedIcon: Icon(Icons.check_circle_rounded),
+              label: 'Tugas',
             ),
-            selectedIcon: Badge.count(
-              count: overdueCount,
-              isLabelVisible: overdueCount > 0,
-              child: const Icon(Icons.schedule_rounded),
+            NavigationDestination(
+              icon: Badge.count(
+                count: overdueCount,
+                isLabelVisible: overdueCount > 0,
+                child: const Icon(Icons.schedule_outlined),
+              ),
+              selectedIcon: Badge.count(
+                count: overdueCount,
+                isLabelVisible: overdueCount > 0,
+                child: const Icon(Icons.schedule_rounded),
+              ),
+              label: 'Terlewat',
             ),
-            label: 'Terlewat',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.done_all_rounded),
-            selectedIcon: Icon(Icons.done_all_rounded),
-            label: 'Selesai',
-          ),
-        ],
+            const NavigationDestination(
+              icon: Icon(Icons.done_all_rounded),
+              selectedIcon: Icon(Icons.done_all_rounded),
+              label: 'Selesai',
+            ),
+          ],
+        ),
       ),
       body: tasksAsync.when(
         loading: () => Center(
@@ -460,7 +514,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
       children: [
         for (var g = 0; g < groups.length; g++) ...[
           if (g > 0) const SizedBox(height: 24),
@@ -499,7 +553,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
       itemCount: tasks.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
@@ -537,39 +591,31 @@ class _GroupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Semantics(
       header: true,
       child: Row(
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: group.accent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
               group.title,
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurface,
+                color: group.accent,
               ),
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: ShapeDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
+              color: scheme.surfaceContainer,
               shape: const StadiumBorder(),
             ),
             child: Text(
               '${group.tasks.length}',
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -606,51 +652,62 @@ class _EmptyScrollableState extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
+                  horizontal: 20,
                   vertical: 24,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerLow,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 32,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.55),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle!,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 28,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                    if (onResetFilters != null) ...[
-                      const SizedBox(height: 20),
-                      FilledButton.tonal(
-                        onPressed: onResetFilters,
-                        child: const Text('Reset filter'),
+                      const SizedBox(height: 16),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (onResetFilters != null) ...[
+                        const SizedBox(height: 20),
+                        FilledButton.tonal(
+                          onPressed: onResetFilters,
+                          child: const Text('Reset filter'),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -673,36 +730,47 @@ class _ErrorBody extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 32,
-                color: scheme.error,
-              ),
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.55),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Gagal memuat tugas',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 28,
+                  color: scheme.error,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.tonal(
-              onPressed: onRetry,
-              child: const Text('Muat ulang'),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Gagal memuat tugas',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: const Text('Muat ulang'),
+              ),
+            ],
+          ),
         ),
       ),
     );

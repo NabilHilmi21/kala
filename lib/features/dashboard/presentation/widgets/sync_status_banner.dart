@@ -36,16 +36,20 @@ class SyncStatusBanner extends StatelessWidget {
         lower.contains('sso');
 
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final colors = context.kalaColors;
 
     return Semantics(
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+        margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: colors.criticalSurface,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: colors.critical.withValues(alpha: 0.18),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,7 +59,7 @@ class SyncStatusBanner extends StatelessWidget {
               child: Icon(
                 Icons.sync_problem_rounded,
                 color: colors.critical,
-                size: 22,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),
@@ -66,7 +70,7 @@ class SyncStatusBanner extends StatelessWidget {
                   Text(
                     message,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
+                      color: scheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -84,8 +88,7 @@ class SyncStatusBanner extends StatelessWidget {
                             vertical: 8,
                           ),
                           shape: const StadiumBorder(),
-                          backgroundColor: theme.colorScheme.surface
-                              .withValues(alpha: 0.85),
+                          backgroundColor: scheme.surfaceContainerLowest,
                           foregroundColor: colors.critical,
                         ),
                         child: const Text('Coba lagi'),
@@ -101,7 +104,7 @@ class SyncStatusBanner extends StatelessWidget {
                             ),
                             shape: const StadiumBorder(),
                             backgroundColor: colors.critical,
-                            foregroundColor: theme.colorScheme.onPrimary,
+                            foregroundColor: scheme.onPrimary,
                           ),
                           child: const Text('Login ulang'),
                         ),

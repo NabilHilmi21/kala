@@ -169,6 +169,9 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
+    expect(find.text('Kala'), findsOneWidget);
+    expect(find.text('4 tugas aktif'), findsOneWidget);
+
     final navBar = find.byType(NavigationBar);
     expect(navBar, findsOneWidget);
     expect(
@@ -333,12 +336,14 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
+    expect(find.text('1 tugas aktif'), findsOneWidget);
     expect(find.text('Tugas Struktur Data'), findsOneWidget);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
 
     expect(find.text('Belum ada tugas'), findsOneWidget);
+    expect(find.text('Semua beres'), findsOneWidget);
     expect(find.text('Tugas ditandai selesai.'), findsOneWidget);
 
     final navBar = find.byType(NavigationBar);

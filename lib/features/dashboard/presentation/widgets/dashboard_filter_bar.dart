@@ -127,7 +127,7 @@ class DashboardFilterBar extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Row(
         children: [
           if (courses.isNotEmpty) ...[
@@ -136,19 +136,21 @@ class DashboardFilterBar extends StatelessWidget {
                 Icons.tune_rounded,
                 size: 18,
                 color: hasSelectedCourse
-                    ? scheme.onPrimaryContainer
+                    ? scheme.onSecondaryContainer
                     : scheme.onSurfaceVariant,
               ),
               label: Text(_courseChipLabel(selectedCourse)),
               onPressed: () => _showCourseSheet(context),
               shape: const StadiumBorder(),
-              side: BorderSide.none,
+              side: hasSelectedCourse
+                  ? BorderSide.none
+                  : BorderSide(color: scheme.outlineVariant),
               backgroundColor: hasSelectedCourse
-                  ? scheme.primaryContainer
-                  : scheme.surfaceContainerLow,
+                  ? scheme.secondaryContainer
+                  : scheme.surfaceContainerLowest,
               labelStyle: theme.textTheme.labelLarge?.copyWith(
                 color: hasSelectedCourse
-                    ? scheme.onPrimaryContainer
+                    ? scheme.onSecondaryContainer
                     : scheme.onSurface,
                 fontWeight:
                     hasSelectedCourse ? FontWeight.w600 : FontWeight.w500,
@@ -171,12 +173,14 @@ class DashboardFilterBar extends StatelessWidget {
               },
               showCheckmark: false,
               shape: const StadiumBorder(),
-              side: BorderSide.none,
-              backgroundColor: scheme.surfaceContainerLow,
-              selectedColor: scheme.primaryContainer,
+              side: selectedModuleType == _moduleOptions[i].type
+                  ? BorderSide.none
+                  : BorderSide(color: scheme.outlineVariant),
+              backgroundColor: scheme.surfaceContainerLowest,
+              selectedColor: scheme.secondaryContainer,
               labelStyle: theme.textTheme.labelLarge?.copyWith(
                 color: selectedModuleType == _moduleOptions[i].type
-                    ? scheme.onPrimaryContainer
+                    ? scheme.onSecondaryContainer
                     : scheme.onSurfaceVariant,
                 fontWeight: selectedModuleType == _moduleOptions[i].type
                     ? FontWeight.w600
@@ -214,14 +218,14 @@ class _CourseSheetOption extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       tileColor:
-          selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
+          selected ? scheme.secondaryContainer : scheme.surfaceContainer,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       title: Text(
         title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyLarge?.copyWith(
-          color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+          color: selected ? scheme.onSecondaryContainer : scheme.onSurface,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
@@ -231,14 +235,14 @@ class _CourseSheetOption extends StatelessWidget {
               subtitle!,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: selected
-                    ? scheme.onPrimaryContainer.withValues(alpha: 0.85)
+                    ? scheme.onSecondaryContainer.withValues(alpha: 0.85)
                     : scheme.onSurfaceVariant,
               ),
             ),
       trailing: selected
           ? Icon(
               Icons.check_rounded,
-              color: scheme.onPrimaryContainer,
+              color: scheme.onSecondaryContainer,
             )
           : null,
     );
