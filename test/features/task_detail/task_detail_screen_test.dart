@@ -252,13 +252,12 @@ void main() {
       expect(updated?.isMuted, isFalse);
       expect(notifications.scheduledTasks.map((t) => t.id), contains(task.id));
 
-      // Bottom action: Buka di CeLOE renders for valid HTTPS URL.
-      await scrollTo(tester, find.text('Buka di CeLOE'));
+      // Sticky bottom bar: Buka di CeLOE renders for valid HTTPS URL without scrolling.
       expect(find.text('Buka di CeLOE'), findsOneWidget);
 
-      // Toggle "Tandai selesai" -> marks completed and cancels alarms.
+      // Toggle "Tandai selesai" in sticky bottom bar -> marks completed and cancels alarms.
       final completeButton = find.text('Tandai selesai');
-      await scrollTo(tester, completeButton);
+      expect(completeButton, findsOneWidget);
       await tester.tap(completeButton);
       await tester.pumpAndSettle();
 
@@ -272,7 +271,6 @@ void main() {
 
       // Reopen task -> marks incomplete and reschedules alarms.
       final reopenButton = find.text('Buka kembali');
-      await scrollTo(tester, reopenButton);
       await tester.tap(reopenButton);
       await tester.pumpAndSettle();
 

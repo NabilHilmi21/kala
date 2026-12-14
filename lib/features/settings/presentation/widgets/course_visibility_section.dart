@@ -21,7 +21,7 @@ class CourseVisibilitySection extends ConsumerWidget {
           child: Text(
             'Mata kuliah',
             style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -60,7 +60,20 @@ class CourseVisibilitySection extends ConsumerWidget {
                   children: [
                     for (var i = 0; i < courses.length; i++) ...[
                       SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        secondary: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.menu_book_outlined,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                         value: !courses[i].isHidden,
                         title: Text(
                           courses[i].fullname,

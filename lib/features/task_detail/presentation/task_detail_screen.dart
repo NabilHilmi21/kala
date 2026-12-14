@@ -351,11 +351,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 : null,
           ),
           body: SafeArea(
+            bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 _TaskHeader(task: task),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 _CountdownCard(
                   task: task,
                   now: _now,
@@ -370,7 +371,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 if (plainDescription.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   _DescriptionCard(
-                    title: isManual ? 'Catatan' : 'Deskripsi',
+                    title: 'Catatan',
                     content: plainDescription,
                   ),
                 ],
@@ -384,34 +385,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   onRemoveCustomOffset: (offset) =>
                       _removeCustomOffset(task, offset),
                 ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _isMutating ? null : () => _toggleCompleted(task),
-                    icon: Icon(
-                      task.isCompleted
-                          ? Icons.replay
-                          : Icons.check_circle_outline,
-                    ),
-                    label: Text(
-                      task.isCompleted ? 'Buka kembali' : 'Tandai selesai',
-                    ),
-                  ),
-                ),
-                if (validUri != null) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => _openInCeloe(validUri),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Buka di CeLOE'),
-                    ),
-                  ),
-                ],
               ],
             ),
+          ),
+          bottomNavigationBar: _StickyActionBar(
+            task: task,
+            activityUri: validUri,
+            isBusy: _isMutating,
+            onToggleCompleted: () => _toggleCompleted(task),
+            onOpenInCeloe:
+                validUri != null ? () => _openInCeloe(validUri) : null,
           ),
         );
       },
@@ -503,101 +486,133 @@ class _CountdownCard extends StatelessWidget {
       now,
     );
 
-    final (Color accent, Color surface) = task.isCompleted
-        ? (semantics.success, semantics.successSurface)
-        : switch (bucket) {
-            UrgencyBucket.critical ||
-            UrgencyBucket.overdue =>
-              (semantics.critical, semantics.criticalSurface),
-            UrgencyBucket.upcoming => (
-                semantics.upcoming,
-                semantics.upcomingSurface,
-              ),
-            UrgencyBucket.later => (semantics.later, semantics.laterSurface),
-            UrgencyBucket.noDueDate => (
-                semantics.noDueDate,
-                semantics.noDueDateSurface,
-              ),
-          };
+    final (Color accent, Color surface, String pillLabel, IconData pillIcon) =
+        task.isCompleted
+            ? (
+                semantics.success,
+                semantics.successSurface,
+                'Selesai',
+                Icons.check_circle_outline,
+              )
+            : switch (bucket) {
+                UrgencyBucket.overdue => (
+                    semantics.critical,
+                    semantics.criticalSurface,
+                    'Terlewat',
+                    Icons.warning_amber_rounded,
+                  ),
+                UrgencyBucket.critical => (
+                    semantics.critical,
+                    semantics.criticalSurface,
+                    'Kritis',
+                    Icons.schedule_outlined,
+                  ),
+                UrgencyBucket.upcoming => (
+                    semantics.upcoming,
+                    semantics.upcomingSurface,
+                    'Mendatang',
+                    Icons.schedule_outlined,
+                  ),
+                UrgencyBucket.later => (
+                    semantics.later,
+                    semantics.laterSurface,
+                    'Nanti',
+                    Icons.event_available_outlined,
+                  ),
+                UrgencyBucket.noDueDate => (
+                    semantics.noDueDate,
+                    semantics.noDueDateSurface,
+                    'Tanpa tenggat',
+                    Icons.event_busy_outlined,
+                  ),
+              };
 
     final isUsingLocalTarget =
         task.deadline == null && task.localTargetDeadline != null;
+    final countdownColor = task.isCompleted
+        ? semantics.success
+        : (bucket == UrgencyBucket.critical || bucket == UrgencyBucket.overdue)
+            ? semantics.critical
+            : colors.onSurface;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                task.isCompleted
-                    ? Icons.check_circle_outline
-                    : Icons.schedule_outlined,
-                size: 22,
-                color: accent,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: ShapeDecoration(
+                color: surface,
+                shape: const StadiumBorder(),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  task.isCompleted ? 'Selesai' : remainingLabel,
-                  style: AppTheme.tabularCountdownStyle(
-                    theme.textTheme.titleLarge?.copyWith(
-                          color: accent,
-                          fontWeight: FontWeight.w700,
-                        ) ??
-                        TextStyle(
-                          color: accent,
-                          fontWeight: FontWeight.w700,
-                        ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(pillIcon, size: 15, color: accent),
+                  const SizedBox(width: 6),
+                  Text(
+                    pillLabel,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              task.isCompleted ? 'Selesai' : remainingLabel,
+              style: AppTheme.tabularCountdownStyle(
+                (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: countdownColor,
+                ),
+              ),
+            ),
+            if (effectiveDeadline != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                isUsingLocalTarget
+                    ? 'Target pribadi, ${CountdownFormatter.formatWibDateTime(effectiveDeadline)}'
+                    : CountdownFormatter.formatWibDateTime(effectiveDeadline),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ],
-          ),
-          if (effectiveDeadline != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              isUsingLocalTarget
-                  ? 'Target pribadi · ${CountdownFormatter.formatWibDateTime(effectiveDeadline)}'
-                  : CountdownFormatter.formatWibDateTime(effectiveDeadline),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (task.deadline == null) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: isBusy ? null : onPickTarget,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
+            if (task.deadline == null) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: isBusy ? null : onPickTarget,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                     ),
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: const Text('Atur target pribadi'),
                   ),
-                  icon: const Icon(Icons.event_outlined, size: 18),
-                  label: const Text('Atur target pribadi'),
-                ),
-                if (task.localTargetDeadline != null)
-                  TextButton(
-                    onPressed: isBusy ? null : onClearTarget,
-                    child: const Text('Hapus target'),
-                  ),
-              ],
-            ),
+                  if (task.localTargetDeadline != null)
+                    TextButton(
+                      onPressed: isBusy ? null : onClearTarget,
+                      child: const Text('Hapus target'),
+                    ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -625,10 +640,10 @@ class _GradeStatusCard extends StatelessWidget {
       _ => Icons.pending_actions_outlined,
     };
 
-    final Color statusColor = switch (task.lmsStatus) {
-      'submitted' || 'graded' => semantics.success,
-      'locked' => semantics.upcoming,
-      _ => colors.onSurfaceVariant,
+    final (Color statusColor, Color statusSurface) = switch (task.lmsStatus) {
+      'submitted' || 'graded' => (semantics.success, semantics.successSurface),
+      'locked' => (semantics.upcoming, semantics.upcomingSurface),
+      _ => (colors.onSurfaceVariant, colors.surfaceContainer),
     };
 
     return Card(
@@ -637,10 +652,26 @@ class _GradeStatusCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              'Nilai',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
             Row(
               children: [
-                Icon(statusIcon, size: 20, color: statusColor),
-                const SizedBox(width: 10),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: statusSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(statusIcon, size: 20, color: statusColor),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     statusLabel,
@@ -657,7 +688,7 @@ class _GradeStatusCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: ShapeDecoration(
-                      color: colors.surface,
+                      color: colors.surfaceContainer,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
@@ -802,6 +833,14 @@ class _ReminderSectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              'Pengingat',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: task.isMuted,
@@ -832,12 +871,14 @@ class _ReminderSectionCard extends StatelessWidget {
                   children: [
                     for (final rule in enabledRules)
                       Chip(
-                        backgroundColor: colors.surface,
+                        backgroundColor: colors.surfaceContainer,
+                        side: BorderSide.none,
                         label: Text(rule.label),
                       ),
                     for (final offset in customOffsets)
                       InputChip(
                         backgroundColor: colors.secondaryContainer,
+                        side: BorderSide.none,
                         label: Text(
                           NotificationService.formatOffsetLabel(offset),
                         ),
@@ -857,9 +898,16 @@ class _ReminderSectionCard extends StatelessWidget {
               ),
               error: (_, _) => const SizedBox.shrink(),
             ),
-            const SizedBox(height: 12),
-            TextButton.icon(
+            const SizedBox(height: 14),
+            FilledButton.tonalIcon(
               onPressed: isBusy ? null : onAddCustomReminder,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 42),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+              ),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Tambah pengingat'),
             ),
@@ -955,6 +1003,95 @@ class _AddCustomReminderDialogState extends State<_AddCustomReminderDialog> {
           child: const Text('Simpan'),
         ),
       ],
+    );
+  }
+}
+
+class _StickyActionBar extends StatelessWidget {
+  const _StickyActionBar({
+    required this.task,
+    required this.activityUri,
+    required this.isBusy,
+    required this.onToggleCompleted,
+    required this.onOpenInCeloe,
+  });
+
+  final Task task;
+  final Uri? activityUri;
+  final bool isBusy;
+  final VoidCallback onToggleCompleted;
+  final VoidCallback? onOpenInCeloe;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final completeIcon =
+        task.isCompleted ? Icons.replay : Icons.check_circle_outline;
+    final completeLabel = task.isCompleted ? 'Buka kembali' : 'Tandai selesai';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        border: Border(
+          top: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: activityUri != null
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onOpenInCeloe,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text(
+                          'Buka di CeLOE',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: isBusy ? null : onToggleCompleted,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                        ),
+                        icon: Icon(completeIcon, size: 18),
+                        label: Text(
+                          completeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: isBusy ? null : onToggleCompleted,
+                    icon: Icon(completeIcon, size: 18),
+                    label: Text(completeLabel),
+                  ),
+                ),
+        ),
+      ),
     );
   }
 }

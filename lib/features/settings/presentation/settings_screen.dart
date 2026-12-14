@@ -86,7 +86,7 @@ class _SyncSettingsSection extends ConsumerWidget {
           child: Text(
             'Sinkronisasi',
             style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -101,7 +101,7 @@ class _SyncSettingsSection extends ConsumerWidget {
                   initialValue: selectedInterval,
                   decoration: InputDecoration(
                     labelText: 'Interval sinkronisasi',
-                    fillColor: colors.surface,
+                    fillColor: colors.surfaceContainer,
                   ),
                   items: [
                     for (final hours in AppConstants.syncIntervalOptions)
@@ -204,6 +204,8 @@ class _SyncLogRow extends StatelessWidget {
     final colors = context.kalaColors;
     final isSuccess = log.status == 'SUCCESS';
     final statusColor = isSuccess ? colors.success : colors.critical;
+    final statusSurface =
+        isSuccess ? colors.successSurface : colors.criticalSurface;
     final statusIcon =
         isSuccess ? Icons.check_circle_outline : Icons.error_outline;
 
@@ -214,8 +216,16 @@ class _SyncLogRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(statusIcon, size: 18, color: statusColor),
-              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: statusSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(statusIcon, size: 16, color: statusColor),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   CountdownFormatter.formatWibDateTime(log.syncedAt),
@@ -236,10 +246,13 @@ class _SyncLogRow extends StatelessWidget {
           ),
           if (log.errorMessage != null && log.errorMessage!.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              log.errorMessage!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            Padding(
+              padding: const EdgeInsets.only(left: 44),
+              child: Text(
+                log.errorMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -309,17 +322,17 @@ class _AccountSourceSection extends ConsumerWidget {
     final colors = theme.colorScheme;
     final authModeAsync = ref.watch(authModeProvider);
 
-    final modeLabel = authModeAsync.when(
-      loading: () => 'Memeriksa...',
-      error: (_, _) => 'Tidak diketahui',
+    final (String modeLabel, IconData modeIcon) = authModeAsync.when(
+      loading: () => ('Memeriksa...', Icons.sync_outlined),
+      error: (_, _) => ('Tidak diketahui', Icons.help_outline),
       data: (mode) {
         if (mode == SecureStorageService.authModeIcal) {
-          return 'Kalender (.ics)';
+          return ('Kalender .ics', Icons.calendar_month_outlined);
         }
         if (mode == SecureStorageService.authModeApi) {
-          return 'CeLOE API';
+          return ('SSO CeLOE', Icons.verified_user_outlined);
         }
-        return 'Belum terhubung';
+        return ('Belum terhubung', Icons.link_off_outlined);
       },
     );
 
@@ -331,7 +344,7 @@ class _AccountSourceSection extends ConsumerWidget {
           child: Text(
             'Akun',
             style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -344,27 +357,38 @@ class _AccountSourceSection extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Mode koneksi',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        modeIcon,
+                        size: 20,
+                        color: colors.onSecondaryContainer,
                       ),
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: ShapeDecoration(
-                        color: colors.surface,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(
-                        modeLabel,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mode koneksi',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            modeLabel,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -386,7 +410,9 @@ class _AccountSourceSection extends ConsumerWidget {
                   onPressed: () => _confirmSignOut(context, ref),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colors.error,
-                    side: BorderSide(color: colors.error),
+                    side: BorderSide(
+                      color: colors.error.withValues(alpha: 0.45),
+                    ),
                   ),
                   icon: const Icon(Icons.logout_outlined),
                   label: const Text('Keluar'),

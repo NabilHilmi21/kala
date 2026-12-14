@@ -57,7 +57,7 @@ class ReminderRulesSection extends ConsumerWidget {
                 child: Text(
                   'Pengingat',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
+                    color: colors.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -135,10 +135,31 @@ class _ReminderRuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: rule.isEnabled
+                  ? colors.secondaryContainer
+                  : colors.surfaceContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              rule.isEnabled
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+              size: 18,
+              color: rule.isEnabled
+                  ? colors.onSecondaryContainer
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
               rule.label,

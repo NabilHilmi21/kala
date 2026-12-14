@@ -159,7 +159,7 @@ class _PermissionHealthCardState extends State<PermissionHealthCard>
                 child: Text(
                   'Izin perangkat',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
+                    color: colors.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -242,12 +242,20 @@ class _PermissionRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                entry.icon,
-                size: 20,
-                color: theme.colorScheme.onSurfaceVariant,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: statusSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  entry.icon,
+                  size: 20,
+                  color: statusColor,
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   entry.title,
@@ -290,9 +298,9 @@ class _PermissionRow extends StatelessWidget {
               child: FilledButton.tonal(
                 onPressed: onRequest,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
+                    horizontal: 16,
                     vertical: 8,
                   ),
                 ),

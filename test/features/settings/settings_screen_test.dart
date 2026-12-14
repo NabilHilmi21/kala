@@ -282,7 +282,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('CeLOE API'), findsOneWidget);
+    expect(find.text('SSO CeLOE'), findsOneWidget);
     expect(find.text('4 tugas'), findsOneWidget);
 
     await tester.tap(signOutButton);
