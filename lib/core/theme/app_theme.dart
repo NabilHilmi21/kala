@@ -15,6 +15,8 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
     required this.success,
     required this.successSurface,
     required this.border,
+    required this.darkSurface,
+    required this.darkSurfaceMuted,
   });
 
   final Color critical;
@@ -28,33 +30,39 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
   final Color success;
   final Color successSurface;
   final Color border;
+  final Color darkSurface;
+  final Color darkSurfaceMuted;
 
   static const light = KalaSemanticColors(
-    critical: Color(0xFFC5221F),
+    critical: Color(0xFFD93025),
     criticalSurface: Color(0xFFFCE8E6),
-    upcoming: Color(0xFFB06000),
-    upcomingSurface: Color(0xFFFEF7E0),
-    later: Color(0xFF137333),
-    laterSurface: Color(0xFFE6F4EA),
+    upcoming: Color(0xFFE37400),
+    upcomingSurface: Color(0xFFFEF3E0),
+    later: Color(0xFF1A73E8),
+    laterSurface: Color(0xFFE8F0FE),
     noDueDate: Color(0xFF5F6368),
     noDueDateSurface: Color(0xFFF1F3F4),
-    success: Color(0xFF137333),
+    success: Color(0xFF188038),
     successSurface: Color(0xFFE6F4EA),
-    border: Color(0xFFE0E3EB),
+    border: Color(0xFFE4E7EE),
+    darkSurface: Color(0xFF111418),
+    darkSurfaceMuted: Color(0xFF1E222A),
   );
 
   static const dark = KalaSemanticColors(
     critical: Color(0xFFF28B82),
     criticalSurface: Color(0xFF3C1A1A),
     upcoming: Color(0xFFFDD663),
-    upcomingSurface: Color(0xFF342A14),
-    later: Color(0xFF81C995),
-    laterSurface: Color(0xFF162F1F),
+    upcomingSurface: Color(0xFF352812),
+    later: Color(0xFF8AB4F8),
+    laterSurface: Color(0xFF172742),
     noDueDate: Color(0xFF9AA0A6),
     noDueDateSurface: Color(0xFF232730),
     success: Color(0xFF81C995),
     successSurface: Color(0xFF162F1F),
-    border: Color(0xFF2B303A),
+    border: Color(0xFF2A2F3A),
+    darkSurface: Color(0xFF161A22),
+    darkSurfaceMuted: Color(0xFF222834),
   );
 
   @override
@@ -70,6 +78,8 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
     Color? success,
     Color? successSurface,
     Color? border,
+    Color? darkSurface,
+    Color? darkSurfaceMuted,
   }) {
     return KalaSemanticColors(
       critical: critical ?? this.critical,
@@ -83,6 +93,8 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
       success: success ?? this.success,
       successSurface: successSurface ?? this.successSurface,
       border: border ?? this.border,
+      darkSurface: darkSurface ?? this.darkSurface,
+      darkSurfaceMuted: darkSurfaceMuted ?? this.darkSurfaceMuted,
     );
   }
 
@@ -105,38 +117,40 @@ class KalaSemanticColors extends ThemeExtension<KalaSemanticColors> {
       success: Color.lerp(success, other.success, t)!,
       successSurface: Color.lerp(successSurface, other.successSurface, t)!,
       border: Color.lerp(border, other.border, t)!,
+      darkSurface: Color.lerp(darkSurface, other.darkSurface, t)!,
+      darkSurfaceMuted: Color.lerp(darkSurfaceMuted, other.darkSurfaceMuted, t)!,
     );
   }
 }
 
-/// Google Material 3 inspired theme with soft canvas, crisp elevated cards,
-/// restrained crimson accent, and rounded pill geometry.
+/// Google-inspired Material 3 theme pairing crisp white cards,
+/// deep obsidian accent cards, and vibrant Google blue primary actions.
 class AppTheme {
   const AppTheme._();
 
-  static const Color _lightPrimary = Color(0xFFB3261E);
-  static const Color _darkPrimary = Color(0xFFF28B82);
+  static const Color _lightPrimary = Color(0xFF1A73E8);
+  static const Color _darkPrimary = Color(0xFF669DF6);
 
   static ThemeData get light {
     const scheme = ColorScheme.light(
       primary: _lightPrimary,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFFCE8E6),
-      onPrimaryContainer: Color(0xFF7A1511),
-      secondary: Color(0xFF444746),
+      primaryContainer: Color(0xFFE8F0FE),
+      onPrimaryContainer: Color(0xFF174EA6),
+      secondary: Color(0xFF111418),
       onSecondary: Colors.white,
       secondaryContainer: Color(0xFFE8EDF5),
-      onSecondaryContainer: Color(0xFF1F242D),
+      onSecondaryContainer: Color(0xFF111418),
       surface: Color(0xFFF4F6FA),
-      onSurface: Color(0xFF1F1F1F),
-      onSurfaceVariant: Color(0xFF5F6368),
+      onSurface: Color(0xFF111418),
+      onSurfaceVariant: Color(0xFF666C75),
       surfaceContainerLowest: Color(0xFFFFFFFF),
       surfaceContainerLow: Color(0xFFFFFFFF),
-      surfaceContainer: Color(0xFFEDF1F7),
-      surfaceContainerHigh: Color(0xFFE3E8F0),
-      outline: Color(0xFFC4C7C5),
-      outlineVariant: Color(0xFFE1E5EC),
-      error: Color(0xFFC5221F),
+      surfaceContainer: Color(0xFFEDF0F5),
+      surfaceContainerHigh: Color(0xFFE3E7F0),
+      outline: Color(0xFFD0D5DD),
+      outlineVariant: Color(0xFFE6E9F0),
+      error: Color(0xFFD93025),
     );
     return _buildTheme(scheme, KalaSemanticColors.light);
   }
@@ -144,22 +158,22 @@ class AppTheme {
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
       primary: _darkPrimary,
-      onPrimary: Color(0xFF3E0A08),
-      primaryContainer: Color(0xFF531A18),
-      onPrimaryContainer: Color(0xFFFFDAD6),
-      secondary: Color(0xFFC4C7C5),
-      onSecondary: Color(0xFF1F1F1F),
-      secondaryContainer: Color(0xFF262D3A),
-      onSecondaryContainer: Color(0xFFE3E8F0),
-      surface: Color(0xFF0F1218),
-      onSurface: Color(0xFFE8EAED),
+      onPrimary: Color(0xFF0A1E42),
+      primaryContainer: Color(0xFF173059),
+      onPrimaryContainer: Color(0xFFD2E3FC),
+      secondary: Color(0xFFE8EAED),
+      onSecondary: Color(0xFF111418),
+      secondaryContainer: Color(0xFF232936),
+      onSecondaryContainer: Color(0xFFE8EAED),
+      surface: Color(0xFF0D1016),
+      onSurface: Color(0xFFF1F3F6),
       onSurfaceVariant: Color(0xFF9AA0A6),
-      surfaceContainerLowest: Color(0xFF171B23),
-      surfaceContainerLow: Color(0xFF191E27),
-      surfaceContainer: Color(0xFF212632),
-      surfaceContainerHigh: Color(0xFF29303E),
-      outline: Color(0xFF3C4352),
-      outlineVariant: Color(0xFF272C37),
+      surfaceContainerLowest: Color(0xFF161A22),
+      surfaceContainerLow: Color(0xFF181C25),
+      surfaceContainer: Color(0xFF202531),
+      surfaceContainerHigh: Color(0xFF282F3D),
+      outline: Color(0xFF3A4150),
+      outlineVariant: Color(0xFF262B36),
       error: Color(0xFFF28B82),
     );
     return _buildTheme(scheme, KalaSemanticColors.dark);
@@ -191,7 +205,7 @@ class AppTheme {
           color: scheme.onSurface,
           fontSize: 22,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+          letterSpacing: -0.4,
         ),
       ),
       cardTheme: CardThemeData(
@@ -239,7 +253,9 @@ class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 54),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -253,7 +269,9 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           backgroundColor: scheme.surfaceContainerLowest,
           side: BorderSide(color: scheme.outlineVariant),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           foregroundColor: scheme.onSurface,
           textStyle: const TextStyle(
             fontSize: 14,
@@ -289,14 +307,14 @@ class AppTheme {
         elevation: 0,
         backgroundColor: scheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.secondaryContainer,
+        indicatorColor: scheme.primaryContainer,
         indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -312,8 +330,8 @@ class AppTheme {
         shape: const StadiumBorder(),
         side: BorderSide(color: scheme.outlineVariant),
         backgroundColor: scheme.surfaceContainerLowest,
-        selectedColor: scheme.secondaryContainer,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        selectedColor: scheme.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         labelStyle: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w500,
