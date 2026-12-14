@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -245,5 +247,65 @@ void main() {
     final lastLog = await db.syncLogDao.getLastLog();
     expect(lastLog!.status, 'FAILED');
     expect(lastLog.errorMessage, 'Token kedaluwarsa');
+  });
+
+  test('deduplicates concurrent syncNow calls and clears guard after completion',
+      () async {
+    final now = DateTime.utc(2026, 12, 14, 10, 0);
+    final deadline = now.add(const Duration(days: 2));
+    final completer = Completer<LmsFetchResult>();
+
+    when(() => moodleApi.fetchCoursesAndTasks(
+          hiddenCourseIds: const {},
+          includeUngradedPractice: false,
+        )).thenAnswer((_) => completer.future);
+
+    final future1 = repo.syncNow(now: now);
+    final future2 = repo.syncNow(now: now);
+
+    expect(identical(future1, future2), isTrue);
+
+    completer.complete(
+      LmsFetchResult(
+        courses: const [
+          LmsCourse(courseId: 10, fullname: 'Struktur Data', shortname: 'STD'),
+        ],
+        tasks: [
+          SyncedTaskCandidate(
+            externalUid: 'moodle:10:assign:99',
+            courseId: 10,
+            cmid: 199,
+            title: 'Tugas Concurrent',
+            courseName: 'Struktur Data',
+            moduleType: 'assign',
+            deadline: deadline,
+            isGraded: true,
+            gradeMax: 100,
+            lmsStatus: 'pending',
+            isAutoCompleted: false,
+          ),
+        ],
+      ),
+    );
+
+    final results = await Future.wait([future1, future2]);
+    expect(results, [1, 1]);
+    verify(() => moodleApi.fetchCoursesAndTasks(
+          hiddenCourseIds: const {},
+          includeUngradedPractice: false,
+        )).called(1);
+
+    final stored = await db.taskDao.findByExternalUid('moodle:10:assign:99');
+    expect(stored, isNotNull);
+
+    // Subsequent sync after completion should run normally.
+    when(() => moodleApi.fetchCoursesAndTasks(
+          hiddenCourseIds: const {},
+          includeUngradedPractice: false,
+        )).thenAnswer(
+      (_) async => const LmsFetchResult(courses: [], tasks: []),
+    );
+    final countAfter = await repo.syncNow(now: now);
+    expect(countAfter, 0);
   });
 }

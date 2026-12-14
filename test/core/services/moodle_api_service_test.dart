@@ -263,4 +263,226 @@ END:VCALENDAR''';
     expect(result.tasks.first.source, 'ICAL');
     expect(result.tasks.first.externalUid, 'ical:123@lms.telkomuniversity.ac.id');
   });
+
+  test('skips submission/attempt HTTP calls for already-graded or completed items',
+      () async {
+    final checkedAssignIds = <int>[];
+    final checkedQuizIds = <int>[];
+    final dio = Dio();
+    dio.httpClientAdapter = _FakeHttpClientAdapter((options) {
+      final data = options.data;
+      if (data is Map) {
+        final fn = data['wsfunction'];
+        if (fn == 'core_webservice_get_site_info') {
+          return _jsonBody({'userid': 42});
+        }
+        if (fn == 'core_enrol_get_users_courses') {
+          return _jsonBody([
+            {
+              'id': 10,
+              'fullname': 'Basis Data',
+              'shortname': 'BD-01',
+              'enddate': 0,
+            },
+          ]);
+        }
+        if (fn == 'mod_assign_get_assignments') {
+          return _jsonBody({
+            'courses': [
+              {
+                'id': 10,
+                'assignments': [
+                  {
+                    'id': 501,
+                    'cmid': 801,
+                    'course': 10,
+                    'name': 'Tugas Sudah Dinilai',
+                    'duedate': 1797353940,
+                    'grade': 100,
+                  },
+                  {
+                    'id': 502,
+                    'cmid': 802,
+                    'course': 10,
+                    'name': 'Tugas Belum Dinilai',
+                    'duedate': 1797353940,
+                    'grade': 100,
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        if (fn == 'mod_quiz_get_quizzes_by_courses') {
+          return _jsonBody({
+            'quizzes': [
+              {
+                'id': 601,
+                'coursemodule': 901,
+                'course': 10,
+                'name': 'Kuis Sudah Dinilai',
+                'timeclose': 1797353940,
+                'grade': 100,
+              },
+              {
+                'id': 602,
+                'coursemodule': 902,
+                'course': 10,
+                'name': 'Kuis Selesai Completion',
+                'timeclose': 1797353940,
+                'grade': 100,
+              },
+              {
+                'id': 603,
+                'coursemodule': 903,
+                'course': 10,
+                'name': 'Kuis Pending',
+                'timeclose': 1797353940,
+                'grade': 100,
+              },
+            ],
+          });
+        }
+        if (fn == 'gradereport_user_get_grade_items') {
+          return _jsonBody({
+            'usergrades': [
+              {
+                'courseid': 10,
+                'gradeitems': [
+                  {
+                    'id': 1,
+                    'itemname': 'Tugas Sudah Dinilai',
+                    'itemtype': 'mod',
+                    'itemmodule': 'assign',
+                    'iteminstance': 501,
+                    'itemnumber': 0,
+                    'grademax': 100.0,
+                    'graderaw': 90.0,
+                  },
+                  {
+                    'id': 2,
+                    'itemname': 'Tugas Belum Dinilai',
+                    'itemtype': 'mod',
+                    'itemmodule': 'assign',
+                    'iteminstance': 502,
+                    'itemnumber': 0,
+                    'grademax': 100.0,
+                    'graderaw': null,
+                  },
+                  {
+                    'id': 3,
+                    'itemname': 'Kuis Sudah Dinilai',
+                    'itemtype': 'mod',
+                    'itemmodule': 'quiz',
+                    'iteminstance': 601,
+                    'itemnumber': 0,
+                    'grademax': 100.0,
+                    'graderaw': 85.0,
+                  },
+                  {
+                    'id': 4,
+                    'itemname': 'Kuis Selesai Completion',
+                    'itemtype': 'mod',
+                    'itemmodule': 'quiz',
+                    'iteminstance': 602,
+                    'itemnumber': 0,
+                    'grademax': 100.0,
+                    'graderaw': null,
+                  },
+                  {
+                    'id': 5,
+                    'itemname': 'Kuis Pending',
+                    'itemtype': 'mod',
+                    'itemmodule': 'quiz',
+                    'iteminstance': 603,
+                    'itemnumber': 0,
+                    'grademax': 100.0,
+                    'graderaw': null,
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        if (fn == 'core_course_get_contents') {
+          return _jsonBody([
+            {
+              'id': 1,
+              'name': 'Pertemuan 1',
+              'modules': [
+                {
+                  'id': 801,
+                  'modname': 'assign',
+                  'instance': 501,
+                  'name': 'Tugas Sudah Dinilai',
+                  'uservisible': true,
+                },
+                {
+                  'id': 802,
+                  'modname': 'assign',
+                  'instance': 502,
+                  'name': 'Tugas Belum Dinilai',
+                  'uservisible': true,
+                },
+                {
+                  'id': 901,
+                  'modname': 'quiz',
+                  'instance': 601,
+                  'name': 'Kuis Sudah Dinilai',
+                  'uservisible': true,
+                },
+                {
+                  'id': 902,
+                  'modname': 'quiz',
+                  'instance': 602,
+                  'name': 'Kuis Selesai Completion',
+                  'uservisible': true,
+                },
+                {
+                  'id': 903,
+                  'modname': 'quiz',
+                  'instance': 603,
+                  'name': 'Kuis Pending',
+                  'uservisible': true,
+                },
+              ],
+            },
+          ]);
+        }
+        if (fn == 'core_completion_get_activities_completion_status') {
+          return _jsonBody({
+            'statuses': [
+              {'cmid': 902, 'state': 1},
+            ],
+          });
+        }
+        if (fn == 'core_calendar_get_action_events_by_courses') {
+          return _jsonBody({'groupedbycourse': []});
+        }
+        if (fn == 'mod_assign_get_submission_status') {
+          checkedAssignIds.add(data['assignid'] as int);
+          return _jsonBody({
+            'lastattempt': {
+              'submission': {'status': 'new'},
+            },
+          });
+        }
+        if (fn == 'mod_quiz_get_user_attempts') {
+          checkedQuizIds.add(data['quizid'] as int);
+          return _jsonBody({'attempts': []});
+        }
+      }
+      return _jsonBody({});
+    });
+
+    final service = MoodleApiService(dio: dio, storage: storage);
+    final result = await service.fetchCoursesAndTasks(
+      hiddenCourseIds: const {},
+      includeUngradedPractice: false,
+    );
+
+    expect(checkedAssignIds, [502]);
+    expect(checkedQuizIds, [603]);
+    expect(result.tasks, hasLength(5));
+  });
 }

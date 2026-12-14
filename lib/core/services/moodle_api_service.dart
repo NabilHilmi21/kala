@@ -21,6 +21,7 @@ class MoodleApiService implements LmsDataSource {
   final TaskFilterEngine _filterEngine;
 
   static const int _maxConcurrentCourses = 3;
+  static const int _maxEnrichmentConcurrency = 5;
   static const Duration _requestTimeout = Duration(seconds: 15);
 
   /// Exchanges a Moodle QR login key (`qrcodetype = 2`) for a `wstoken` bundle.
@@ -141,16 +142,20 @@ class MoodleApiService implements LmsDataSource {
     }
 
     final activeCourseIds = activeCourses.map((c) => c.courseId).toList();
-    final assignByCourse = await _fetchAssignmentsBatch(
-      baseUri: baseUri,
-      token: token,
-      courseIds: activeCourseIds,
-    );
-    final quizByCourse = await _fetchQuizzesBatch(
-      baseUri: baseUri,
-      token: token,
-      courseIds: activeCourseIds,
-    );
+    final batchResults = await Future.wait<Object>([
+      _fetchAssignmentsBatch(
+        baseUri: baseUri,
+        token: token,
+        courseIds: activeCourseIds,
+      ),
+      _fetchQuizzesBatch(
+        baseUri: baseUri,
+        token: token,
+        courseIds: activeCourseIds,
+      ),
+    ]);
+    final assignByCourse = batchResults[0] as Map<int, List<LmsAssignDetail>>;
+    final quizByCourse = batchResults[1] as Map<int, List<LmsQuizDetail>>;
 
     final payloads = <LmsSyncPayload>[];
     for (var i = 0; i < activeCourses.length; i += _maxConcurrentCourses) {
@@ -219,7 +224,13 @@ class MoodleApiService implements LmsDataSource {
     final completions = results[2] as List<LmsCompletionState>;
     final calendarEvents = results[3] as List<LmsCalendarEvent>;
 
+    final alreadyCompletedCmids = <int>{
+      for (final completion in completions)
+        if (completion.state == 1 || completion.state == 2) completion.cmid,
+    };
+
     final gradedInstancesByModule = <String, Set<int>>{};
+    final alreadyGradedInstancesByModule = <String, Set<int>>{};
     for (final item in gradeItems) {
       if (item.itemType == 'mod' &&
           (item.itemNumber ?? 0) == 0 &&
@@ -229,22 +240,35 @@ class MoodleApiService implements LmsDataSource {
         gradedInstancesByModule
             .putIfAbsent(item.itemModule!, () => <int>{})
             .add(item.itemInstance!);
+        if (item.gradeRaw != null) {
+          alreadyGradedInstancesByModule
+              .putIfAbsent(item.itemModule!, () => <int>{})
+              .add(item.itemInstance!);
+        }
       }
     }
 
     final gradedAssignIds = gradedInstancesByModule['assign'] ?? const <int>{};
     final gradedQuizIds = gradedInstancesByModule['quiz'] ?? const <int>{};
+    final alreadyGradedAssignIds =
+        alreadyGradedInstancesByModule['assign'] ?? const <int>{};
+    final alreadyGradedQuizIds =
+        alreadyGradedInstancesByModule['quiz'] ?? const <int>{};
 
     final enrichedAssignments = <LmsAssignDetail>[];
-    for (var i = 0; i < courseAssignments.length; i += _maxConcurrentCourses) {
+    for (var i = 0; i < courseAssignments.length; i += _maxEnrichmentConcurrency) {
       final chunk = courseAssignments.sublist(
         i,
-        min(i + _maxConcurrentCourses, courseAssignments.length),
+        min(i + _maxEnrichmentConcurrency, courseAssignments.length),
       );
       enrichedAssignments.addAll(
         await Future.wait(
           chunk.map((assign) async {
-            if (!gradedAssignIds.contains(assign.id)) return assign;
+            if (!gradedAssignIds.contains(assign.id) ||
+                alreadyGradedAssignIds.contains(assign.id) ||
+                alreadyCompletedCmids.contains(assign.cmid)) {
+              return assign;
+            }
             final submitted = await _isAssignSubmitted(
               baseUri: baseUri,
               token: token,
@@ -269,15 +293,19 @@ class MoodleApiService implements LmsDataSource {
     }
 
     final enrichedQuizzes = <LmsQuizDetail>[];
-    for (var i = 0; i < courseQuizzes.length; i += _maxConcurrentCourses) {
+    for (var i = 0; i < courseQuizzes.length; i += _maxEnrichmentConcurrency) {
       final chunk = courseQuizzes.sublist(
         i,
-        min(i + _maxConcurrentCourses, courseQuizzes.length),
+        min(i + _maxEnrichmentConcurrency, courseQuizzes.length),
       );
       enrichedQuizzes.addAll(
         await Future.wait(
           chunk.map((quiz) async {
-            if (!gradedQuizIds.contains(quiz.id)) return quiz;
+            if (!gradedQuizIds.contains(quiz.id) ||
+                alreadyGradedQuizIds.contains(quiz.id) ||
+                alreadyCompletedCmids.contains(quiz.cmid)) {
+              return quiz;
+            }
             final finished = await _isQuizFinished(
               baseUri: baseUri,
               token: token,

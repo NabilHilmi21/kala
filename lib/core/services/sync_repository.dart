@@ -24,14 +24,28 @@ class SyncRepository {
   final IcalDataSource _icalSource;
   final NotificationService _notificationService;
 
-  /// Runs a full sync using the configured source (`API` or `ICAL`).
-  Future<int> syncNow({DateTime? now}) async {
-    final currentUtc = (now ?? DateTime.now()).toUtc();
-    final mode = await _storage.getAuthMode();
-    final LmsDataSource activeSource =
-        mode == SecureStorageService.authModeIcal ? _icalSource : _moodleApi;
+  Future<int>? _inFlightSync;
 
+  /// Runs a full sync using the configured source (`API` or `ICAL`).
+  ///
+  /// Concurrent calls reuse the active in-flight future to avoid racing on
+  /// `tasks.external_uid` uniqueness constraints.
+  Future<int> syncNow({DateTime? now}) {
+    final active = _inFlightSync;
+    if (active != null) return active;
+
+    final future = _runSync(now: now);
+    _inFlightSync = future;
+    return future;
+  }
+
+  Future<int> _runSync({DateTime? now}) async {
+    final currentUtc = (now ?? DateTime.now()).toUtc();
     try {
+      final mode = await _storage.getAuthMode();
+      final LmsDataSource activeSource =
+          mode == SecureStorageService.authModeIcal ? _icalSource : _moodleApi;
+
       final hiddenCourseIds = await _db.courseDao.getHiddenCourseIds();
       final includeUngraded = await _storage.getIncludeUngradedPractice();
 
@@ -40,18 +54,43 @@ class SyncRepository {
         includeUngradedPractice: includeUngraded,
       );
 
-      for (final course in payload.courses) {
-        await _db.courseDao.upsertCourse(
-          courseId: course.courseId,
-          fullname: course.fullname,
-          shortname: course.shortname,
-          endDate: course.endDate,
-          updatedAt: currentUtc,
-        );
+      final tasksToSchedule = <Task>[];
+      final taskIdsToCancel = <int>[];
+
+      await _db.transaction(() async {
+        for (final course in payload.courses) {
+          await _db.courseDao.upsertCourse(
+            courseId: course.courseId,
+            fullname: course.fullname,
+            shortname: course.shortname,
+            endDate: course.endDate,
+            updatedAt: currentUtc,
+          );
+        }
+
+        for (final candidate in payload.tasks) {
+          await _upsertTask(
+            candidate,
+            currentUtc,
+            tasksToSchedule: tasksToSchedule,
+            taskIdsToCancel: taskIdsToCancel,
+          );
+        }
+      });
+
+      for (final taskId in taskIdsToCancel) {
+        await _notificationService.cancelNotificationsForTask(taskId);
       }
 
-      for (final candidate in payload.tasks) {
-        await _upsertTask(candidate, currentUtc);
+      if (tasksToSchedule.isNotEmpty) {
+        final enabledRules = await _db.reminderDao.getEnabledRules();
+        for (final task in tasksToSchedule) {
+          await _notificationService.scheduleNotificationsForTask(
+            task,
+            now: currentUtc,
+            preloadedRules: enabledRules,
+          );
+        }
       }
 
       await _notificationService.scheduleMissingUpcomingNotifications(
@@ -87,13 +126,17 @@ class SyncRepository {
       throw const LmsSyncException(
         'Sinkronisasi gagal karena kesalahan tidak terduga.',
       );
+    } finally {
+      _inFlightSync = null;
     }
   }
 
   Future<void> _upsertTask(
     SyncedTaskCandidate candidate,
-    DateTime nowUtc,
-  ) async {
+    DateTime nowUtc, {
+    required List<Task> tasksToSchedule,
+    required List<int> taskIdsToCancel,
+  }) async {
     final existing =
         await _db.taskDao.findByExternalUid(candidate.externalUid);
     final normalizedDeadline = candidate.deadline?.toUtc();
@@ -123,10 +166,7 @@ class SyncRepository {
       );
 
       if (!candidate.isAutoCompleted) {
-        await _notificationService.scheduleNotificationsForTask(
-          inserted,
-          now: nowUtc,
-        );
+        tasksToSchedule.add(inserted);
       }
       return;
     }
@@ -169,12 +209,9 @@ class SyncRepository {
     );
 
     if (nextCompleted) {
-      await _notificationService.cancelNotificationsForTask(updated.id);
+      taskIdsToCancel.add(updated.id);
     } else if (deadlineChanged) {
-      await _notificationService.scheduleNotificationsForTask(
-        updated,
-        now: nowUtc,
-      );
+      tasksToSchedule.add(updated);
     }
   }
 }
