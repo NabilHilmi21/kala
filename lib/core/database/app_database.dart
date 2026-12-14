@@ -26,6 +26,21 @@ class AppDatabase extends _$AppDatabase {
     return MigrationStrategy(
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON;');
+        try {
+          await customStatement('PRAGMA journal_mode = WAL;');
+          await customStatement('PRAGMA synchronous = NORMAL;');
+        } catch (_) {
+          // Safe fallback if the underlying SQLite driver does not support WAL.
+        }
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_tasks_course_id ON tasks (course_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_tasks_status_flags ON tasks (is_completed, is_muted);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_scheduled_notifications_task_id ON scheduled_notifications (task_id);',
+        );
       },
       onCreate: (m) async {
         await m.createAll();

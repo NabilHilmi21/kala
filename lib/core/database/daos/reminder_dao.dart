@@ -49,6 +49,16 @@ class ReminderDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
+  Future<Set<int>> getScheduledTaskIds() async {
+    final query = selectOnly(scheduledNotifications, distinct: true)
+      ..addColumns([scheduledNotifications.taskId]);
+    final rows = await query.get();
+    return rows
+        .map((row) => row.read(scheduledNotifications.taskId))
+        .whereType<int>()
+        .toSet();
+  }
+
   Future<List<ScheduledNotification>> getAllUpcomingScheduled(DateTime now) {
     return (select(scheduledNotifications)
           ..where((n) => n.scheduledTime.isBiggerThanValue(now))

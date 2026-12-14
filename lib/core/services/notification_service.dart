@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
-import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../database/app_database.dart';
@@ -259,6 +259,7 @@ class NotificationService {
   Future<void> scheduleNotificationsForTask(
     Task task, {
     DateTime? now,
+    List<ReminderRule>? preloadedRules,
   }) async {
     _ensureTimezoneInitialized();
     await cancelNotificationsForTask(task.id);
@@ -277,7 +278,7 @@ class NotificationService {
       return;
     }
 
-    final rules = await _db.reminderDao.getEnabledRules();
+    final rules = preloadedRules ?? await _db.reminderDao.getEnabledRules();
     final offsetLabels = <int, String>{};
     for (final rule in rules) {
       if (rule.offsetMinutes > 0) {
@@ -368,10 +369,17 @@ class NotificationService {
   /// Schedules notifications only for upcoming tasks that currently lack scheduled rows.
   Future<void> scheduleMissingUpcomingNotifications({DateTime? now}) async {
     final candidates = await _db.taskDao.getUpcomingIncompleteUnmutedTasks();
+    if (candidates.isEmpty) return;
+
+    final scheduledTaskIds = await _db.reminderDao.getScheduledTaskIds();
+    final enabledRules = await _db.reminderDao.getEnabledRules();
     for (final task in candidates) {
-      final existing = await _db.reminderDao.getScheduledForTask(task.id);
-      if (existing.isEmpty) {
-        await scheduleNotificationsForTask(task, now: now);
+      if (!scheduledTaskIds.contains(task.id)) {
+        await scheduleNotificationsForTask(
+          task,
+          now: now,
+          preloadedRules: enabledRules,
+        );
       }
     }
   }
@@ -379,8 +387,15 @@ class NotificationService {
   /// Re-evaluates all incomplete, unmuted tasks within the 30-day alarm window.
   Future<void> rescheduleAllUpcomingNotifications({DateTime? now}) async {
     final candidates = await _db.taskDao.getUpcomingIncompleteUnmutedTasks();
+    if (candidates.isEmpty) return;
+
+    final enabledRules = await _db.reminderDao.getEnabledRules();
     for (final task in candidates) {
-      await scheduleNotificationsForTask(task, now: now);
+      await scheduleNotificationsForTask(
+        task,
+        now: now,
+        preloadedRules: enabledRules,
+      );
     }
   }
 
