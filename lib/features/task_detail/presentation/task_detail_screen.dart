@@ -9,6 +9,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/wave_pattern.dart';
 import '../../../core/utils/countdown_formatter.dart';
 import '../../manual_task/presentation/manual_task_form_screen.dart';
 
@@ -206,7 +207,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         return AlertDialog(
           title: const Text('Hapus tugas?'),
           content: Text(
-            'Tugas "${task.title}" dan pengingatnya akan dihapus.',
+            'Tugas "${task.title}" dan pengingatnya akan dihapus',
           ),
           actions: [
             TextButton(
@@ -249,16 +250,59 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       );
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tautan tidak dapat dibuka.')),
+          const SnackBar(content: Text('Tautan tidak dapat dibuka')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tautan tidak dapat dibuka.')),
+          const SnackBar(content: Text('Tautan tidak dapat dibuka')),
         );
       }
     }
+  }
+
+  AppBar _buildAppBar(BuildContext context, {List<Widget>? actions}) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final canPop = Navigator.canPop(context);
+
+    return AppBar(
+      centerTitle: true,
+      automaticallyImplyLeading: false,
+      leadingWidth: canPop ? 60 : null,
+      leading: canPop
+          ? Padding(
+              padding: const EdgeInsets.only(left: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: IconButton(
+                    tooltip: 'Kembali',
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.surfaceContainerLowest,
+                      foregroundColor: colors.onSurface,
+                      shape: const CircleBorder(),
+                    ),
+                    icon: const Icon(Icons.chevron_left_rounded, size: 24),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      title: Text(
+        'Detail',
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+        ),
+      ),
+      actions: actions,
+    );
   }
 
   @override
@@ -268,16 +312,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
     return taskAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Detail')),
+        appBar: _buildAppBar(context),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: AppBar(title: const Text('Detail')),
+        appBar: _buildAppBar(context),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              'Gagal memuat detail tugas.',
+              'Gagal memuat detail tugas',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
@@ -286,7 +330,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       data: (task) {
         if (task == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Detail')),
+            appBar: _buildAppBar(context),
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -300,7 +344,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Tugas tidak ditemukan.',
+                      'Tugas tidak ditemukan',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ],
@@ -319,33 +363,62 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             task.gradeMax != null ||
             task.gradeRaw != null ||
             task.lockReason != null;
+        final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Detail'),
+          appBar: _buildAppBar(
+            context,
             actions: isManual
                 ? [
-                    IconButton(
-                      tooltip: 'Ubah tugas',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: _isMutating
-                          ? null
-                          : () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ManualTaskFormScreen(
-                                    existingTask: task,
-                                  ),
-                                ),
-                              );
-                            },
+                    Center(
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: IconButton(
+                          tooltip: 'Ubah tugas',
+                          padding: EdgeInsets.zero,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surfaceContainerLowest,
+                            foregroundColor: colors.onSurface,
+                            shape: const CircleBorder(),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          onPressed: _isMutating
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ManualTaskFormScreen(
+                                        existingTask: task,
+                                      ),
+                                    ),
+                                  );
+                                },
+                        ),
+                      ),
                     ),
-                    IconButton(
-                      tooltip: 'Hapus tugas',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: _isMutating
-                          ? null
-                          : () => _confirmAndDeleteManualTask(task),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Center(
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: IconButton(
+                            tooltip: 'Hapus tugas',
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surfaceContainerLowest,
+                              foregroundColor: colors.error,
+                              shape: const CircleBorder(),
+                            ),
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: _isMutating
+                                ? null
+                                : () => _confirmAndDeleteManualTask(task),
+                          ),
+                        ),
+                      ),
                     ),
                   ]
                 : null,
@@ -428,29 +501,29 @@ class _TaskHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                '·',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: ShapeDecoration(
+                color: colors.surfaceContainer,
+                shape: const StadiumBorder(),
               ),
-            ),
-            Text(
-              AppConstants.moduleTypeLabel(task.moduleType),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+              child: Text(
+                AppConstants.moduleTypeLabel(task.moduleType),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           task.title,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             decoration: task.isCompleted ? TextDecoration.lineThrough : null,
           ),
         ),
@@ -478,7 +551,7 @@ class _CountdownCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final semantics = context.kalaColors;
+    final kalaColors = context.kalaColors;
     final effectiveDeadline = task.deadline ?? task.localTargetDeadline;
     final bucket = CountdownFormatter.classify(effectiveDeadline, now);
     final remainingLabel = CountdownFormatter.formatRemaining(
@@ -486,133 +559,145 @@ class _CountdownCard extends StatelessWidget {
       now,
     );
 
-    final (Color accent, Color surface, String pillLabel, IconData pillIcon) =
-        task.isCompleted
-            ? (
-                semantics.success,
-                semantics.successSurface,
-                'Selesai',
-                Icons.check_circle_outline,
-              )
-            : switch (bucket) {
-                UrgencyBucket.overdue => (
-                    semantics.critical,
-                    semantics.criticalSurface,
-                    'Terlewat',
-                    Icons.warning_amber_rounded,
-                  ),
-                UrgencyBucket.critical => (
-                    semantics.critical,
-                    semantics.criticalSurface,
-                    'Kritis',
-                    Icons.schedule_outlined,
-                  ),
-                UrgencyBucket.upcoming => (
-                    semantics.upcoming,
-                    semantics.upcomingSurface,
-                    'Mendatang',
-                    Icons.schedule_outlined,
-                  ),
-                UrgencyBucket.later => (
-                    semantics.later,
-                    semantics.laterSurface,
-                    'Nanti',
-                    Icons.event_available_outlined,
-                  ),
-                UrgencyBucket.noDueDate => (
-                    semantics.noDueDate,
-                    semantics.noDueDateSurface,
-                    'Tanpa tenggat',
-                    Icons.event_busy_outlined,
-                  ),
-              };
+    final (
+      Color pillForeground,
+      Color pillBackground,
+      String pillLabel,
+      IconData pillIcon,
+    ) = task.isCompleted
+        ? (
+            const Color(0xFF81C995),
+            const Color(0xFF188038).withValues(alpha: 0.28),
+            'Selesai',
+            Icons.check_circle_outline,
+          )
+        : switch (bucket) {
+            UrgencyBucket.overdue => (
+                const Color(0xFFFF8A80),
+                const Color(0xFFD93025).withValues(alpha: 0.28),
+                'Terlewat',
+                Icons.warning_amber_rounded,
+              ),
+            UrgencyBucket.critical => (
+                const Color(0xFFFF8A80),
+                const Color(0xFFD93025).withValues(alpha: 0.28),
+                'Kritis',
+                Icons.schedule_outlined,
+              ),
+            UrgencyBucket.upcoming => (
+                const Color(0xFFFFCA6B),
+                const Color(0xFFE37400).withValues(alpha: 0.26),
+                'Mendatang',
+                Icons.schedule_outlined,
+              ),
+            UrgencyBucket.later => (
+                const Color(0xFF8AB4F8),
+                const Color(0xFF1A73E8).withValues(alpha: 0.28),
+                'Nanti',
+                Icons.event_available_outlined,
+              ),
+            UrgencyBucket.noDueDate => (
+                Colors.white70,
+                Colors.white.withValues(alpha: 0.12),
+                'Tanpa tenggat',
+                Icons.event_busy_outlined,
+              ),
+          };
 
     final isUsingLocalTarget =
         task.deadline == null && task.localTargetDeadline != null;
-    final countdownColor = task.isCompleted
-        ? semantics.success
-        : (bucket == UrgencyBucket.critical || bucket == UrgencyBucket.overdue)
-            ? semantics.critical
-            : colors.onSurface;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: ShapeDecoration(
-                color: surface,
-                shape: const StadiumBorder(),
+    return KalaWaveBackground(
+      color: kalaColors.darkSurface,
+      borderRadius: BorderRadius.circular(26),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: ShapeDecoration(
+              color: pillBackground,
+              shape: const StadiumBorder(),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(pillIcon, size: 15, color: pillForeground),
+                const SizedBox(width: 6),
+                Text(
+                  pillLabel,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: pillForeground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            task.isCompleted ? 'Selesai' : remainingLabel,
+            style: AppTheme.tabularCountdownStyle(
+              (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: Colors.white,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(pillIcon, size: 15, color: accent),
-                  const SizedBox(width: 6),
-                  Text(
-                    pillLabel,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (effectiveDeadline != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              isUsingLocalTarget
+                  ? 'Target pribadi, ${CountdownFormatter.formatWibDateTime(effectiveDeadline)}'
+                  : CountdownFormatter.formatWibDateTime(effectiveDeadline),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: Colors.white70,
+              ),
+            ),
+          ],
+          if (task.deadline == null) ...[
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: isBusy ? null : onPickTarget,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              task.isCompleted ? 'Selesai' : remainingLabel,
-              style: AppTheme.tabularCountdownStyle(
-                (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  color: countdownColor,
+                  icon: const Icon(Icons.event_outlined, size: 18),
+                  label: const Text('Atur target pribadi'),
                 ),
-              ),
-            ),
-            if (effectiveDeadline != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                isUsingLocalTarget
-                    ? 'Target pribadi, ${CountdownFormatter.formatWibDateTime(effectiveDeadline)}'
-                    : CountdownFormatter.formatWibDateTime(effectiveDeadline),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (task.deadline == null) ...[
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: isBusy ? null : onPickTarget,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 42),
+                if (task.localTargetDeadline != null)
+                  TextButton(
+                    onPressed: isBusy ? null : onClearTarget,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 10,
                       ),
                     ),
-                    icon: const Icon(Icons.event_outlined, size: 18),
-                    label: const Text('Atur target pribadi'),
+                    child: const Text('Hapus target'),
                   ),
-                  if (task.localTargetDeadline != null)
-                    TextButton(
-                      onPressed: isBusy ? null : onClearTarget,
-                      child: const Text('Hapus target'),
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -647,6 +732,9 @@ class _GradeStatusCard extends StatelessWidget {
     };
 
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -688,13 +776,18 @@ class _GradeStatusCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: ShapeDecoration(
-                      color: colors.surfaceContainer,
+                      color: task.gradeRaw != null
+                          ? semantics.darkSurface
+                          : colors.surfaceContainer,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
                       gradeLabel,
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w700,
+                        color: task.gradeRaw != null
+                            ? Colors.white
+                            : colors.onSurface,
                       ),
                     ),
                   ),
@@ -722,7 +815,7 @@ class _GradeStatusCard extends StatelessWidget {
                       child: Text(
                         lockReason.isNotEmpty
                             ? lockReason
-                            : 'Terkunci oleh prasyarat di CeLOE.',
+                            : 'Terkunci oleh prasyarat di CeLOE',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurface,
                         ),
@@ -774,6 +867,9 @@ class _DescriptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -828,6 +924,9 @@ class _ReminderSectionCard extends StatelessWidget {
     );
 
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -859,7 +958,7 @@ class _ReminderSectionCard extends StatelessWidget {
                     rules.where((rule) => rule.isEnabled).toList();
                 if (enabledRules.isEmpty && customOffsets.isEmpty) {
                   return Text(
-                    'Belum ada pengingat aktif.',
+                    'Belum ada pengingat aktif',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -902,6 +1001,9 @@ class _ReminderSectionCard extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: isBusy ? null : onAddCustomReminder,
               style: FilledButton.styleFrom(
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.onPrimaryContainer,
+                shape: const StadiumBorder(),
                 minimumSize: const Size(0, 42),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -1048,6 +1150,9 @@ class _StickyActionBar extends StatelessWidget {
                         onPressed: onOpenInCeloe,
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
@@ -1066,7 +1171,12 @@ class _StickyActionBar extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: isBusy ? null : onToggleCompleted,
                         style: FilledButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
                           minimumSize: const Size(0, 50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
@@ -1086,6 +1196,14 @@ class _StickyActionBar extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: isBusy ? null : onToggleCompleted,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      minimumSize: const Size(0, 52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
                     icon: Icon(completeIcon, size: 18),
                     label: Text(completeLabel),
                   ),

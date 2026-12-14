@@ -29,9 +29,45 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final canPop = Navigator.canPop(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan'),
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leadingWidth: canPop ? 60 : null,
+        leading: canPop
+            ? Padding(
+                padding: const EdgeInsets.only(left: 20),
+                child: Center(
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton(
+                      tooltip: 'Kembali',
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: colors.surfaceContainerLowest,
+                        foregroundColor: colors.onSurface,
+                        shape: const CircleBorder(),
+                      ),
+                      icon: const Icon(Icons.chevron_left_rounded, size: 24),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        title: Text(
+          'Pengaturan',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -92,6 +128,9 @@ class _SyncSettingsSection extends ConsumerWidget {
           ),
         ),
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -129,7 +168,7 @@ class _SyncSettingsSection extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(
-                    'Sertakan item di luar gradebook.',
+                    'Sertakan item di luar gradebook',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -160,7 +199,7 @@ class _SyncSettingsSection extends ConsumerWidget {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                   error: (_, _) => Text(
-                    'Gagal memuat riwayat.',
+                    'Gagal memuat riwayat',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.error,
                     ),
@@ -168,7 +207,7 @@ class _SyncSettingsSection extends ConsumerWidget {
                   data: (logs) {
                     if (logs.isEmpty) {
                       return Text(
-                        'Belum ada riwayat.',
+                        'Belum ada riwayat',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -217,13 +256,13 @@ class _SyncLogRow extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: statusSurface,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(statusIcon, size: 16, color: statusColor),
+                child: Icon(statusIcon, size: 18, color: statusColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -247,7 +286,7 @@ class _SyncLogRow extends StatelessWidget {
           if (log.errorMessage != null && log.errorMessage!.isNotEmpty) ...[
             const SizedBox(height: 4),
             Padding(
-              padding: const EdgeInsets.only(left: 44),
+              padding: const EdgeInsets.only(left: 50),
               child: Text(
                 log.errorMessage!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -279,7 +318,7 @@ class _AccountSourceSection extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Keluar dari akun?'),
         content: const Text(
-          'Sesi, data tugas, dan jadwal sinkronisasi akan dihapus dari perangkat ini.',
+          'Sesi, data tugas, dan jadwal sinkronisasi akan dihapus dari perangkat ini',
         ),
         actions: [
           TextButton(
@@ -323,7 +362,7 @@ class _AccountSourceSection extends ConsumerWidget {
     final authModeAsync = ref.watch(authModeProvider);
 
     final (String modeLabel, IconData modeIcon) = authModeAsync.when(
-      loading: () => ('Memeriksa...', Icons.sync_outlined),
+      loading: () => ('Memeriksa', Icons.sync_outlined),
       error: (_, _) => ('Tidak diketahui', Icons.help_outline),
       data: (mode) {
         if (mode == SecureStorageService.authModeIcal) {
@@ -350,6 +389,9 @@ class _AccountSourceSection extends ConsumerWidget {
           ),
         ),
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -361,13 +403,13 @@ class _AccountSourceSection extends ConsumerWidget {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: colors.secondaryContainer,
+                        color: colors.primaryContainer,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         modeIcon,
                         size: 20,
-                        color: colors.onSecondaryContainer,
+                        color: colors.primary,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -394,14 +436,28 @@ class _AccountSourceSection extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                FilledButton.tonalIcon(
+                FilledButton.icon(
                   onPressed: onReconnectSso,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
                   icon: const Icon(Icons.login_outlined),
                   label: const Text('Hubungkan ulang SSO'),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: onSwitchToIcal,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
                   icon: const Icon(Icons.calendar_month_outlined),
                   label: const Text('Gunakan kalender (.ics)'),
                 ),
@@ -409,6 +465,10 @@ class _AccountSourceSection extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: () => _confirmSignOut(context, ref),
                   style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     foregroundColor: colors.error,
                     side: BorderSide(
                       color: colors.error.withValues(alpha: 0.45),

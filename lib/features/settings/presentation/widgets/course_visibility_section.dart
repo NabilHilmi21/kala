@@ -27,6 +27,9 @@ class CourseVisibilitySection extends ConsumerWidget {
           ),
         ),
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: coursesAsync.when(
@@ -37,7 +40,7 @@ class CourseVisibilitySection extends ConsumerWidget {
               error: (_, _) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(
-                  'Gagal memuat mata kuliah.',
+                  'Gagal memuat mata kuliah',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.error,
                   ),
@@ -48,7 +51,7 @@ class CourseVisibilitySection extends ConsumerWidget {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Belum ada mata kuliah.',
+                      'Belum ada mata kuliah',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -65,13 +68,17 @@ class CourseVisibilitySection extends ConsumerWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: colors.surfaceContainer,
+                            color: !courses[i].isHidden
+                                ? colors.primaryContainer
+                                : colors.surfaceContainer,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.menu_book_outlined,
                             size: 18,
-                            color: colors.onSurfaceVariant,
+                            color: !courses[i].isHidden
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                         value: !courses[i].isHidden,

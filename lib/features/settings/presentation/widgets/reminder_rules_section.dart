@@ -62,15 +62,32 @@ class ReminderRulesSection extends ConsumerWidget {
                   ),
                 ),
               ),
-              TextButton.icon(
+              FilledButton.icon(
                 onPressed: () => _showAddRuleDialog(context, ref),
-                icon: const Icon(Icons.add, size: 18),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                icon: const Icon(Icons.add, size: 16),
                 label: const Text('Tambah'),
               ),
             ],
           ),
         ),
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: rulesAsync.when(
@@ -81,7 +98,7 @@ class ReminderRulesSection extends ConsumerWidget {
               error: (_, _) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(
-                  'Gagal memuat pengingat.',
+                  'Gagal memuat pengingat',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.error,
                   ),
@@ -92,7 +109,7 @@ class ReminderRulesSection extends ConsumerWidget {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Belum ada pengingat.',
+                      'Belum ada pengingat',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -145,7 +162,7 @@ class _ReminderRuleRow extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: rule.isEnabled
-                  ? colors.secondaryContainer
+                  ? colors.primaryContainer
                   : colors.surfaceContainer,
               shape: BoxShape.circle,
             ),
@@ -155,7 +172,7 @@ class _ReminderRuleRow extends StatelessWidget {
                   : Icons.notifications_off_outlined,
               size: 18,
               color: rule.isEnabled
-                  ? colors.onSecondaryContainer
+                  ? colors.primary
                   : colors.onSurfaceVariant,
             ),
           ),
@@ -219,7 +236,7 @@ class _AddReminderRuleDialogState extends State<_AddReminderRuleDialog> {
     final amount = int.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
       setState(() {
-        _errorText = 'Masukkan angka lebih dari 0.';
+        _errorText = 'Masukkan angka lebih dari 0';
       });
       return;
     }

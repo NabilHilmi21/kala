@@ -182,9 +182,43 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
       color: colors.onSurfaceVariant,
     );
 
+    final canPop = Navigator.canPop(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah tugas' : 'Tambah tugas'),
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leadingWidth: canPop ? 60 : null,
+        leading: canPop
+            ? Padding(
+                padding: const EdgeInsets.only(left: 20),
+                child: Center(
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton(
+                      tooltip: 'Kembali',
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: colors.surfaceContainerLowest,
+                        foregroundColor: colors.onSurface,
+                        shape: const CircleBorder(),
+                      ),
+                      icon: const Icon(Icons.chevron_left_rounded, size: 24),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        title: Text(
+          _isEditing ? 'Ubah tugas' : 'Tambah tugas',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -288,6 +322,14 @@ class _ManualTaskFormScreenState extends ConsumerState<ManualTaskFormScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _isSaving ? null : _save,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    minimumSize: const Size(0, 54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
                   child: _isSaving
                       ? SizedBox(
                           width: 20,
@@ -343,13 +385,13 @@ class _PickerTile extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainer,
+                  color: colors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 18, color: colors.onSurfaceVariant),
+                child: Icon(icon, size: 18, color: colors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -172,6 +172,9 @@ class _PermissionHealthCardState extends State<PermissionHealthCard>
           ),
         ),
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: _isLoading
@@ -227,9 +230,13 @@ class _PermissionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final statusColor = entry.granted ? semantics.success : semantics.upcoming;
     final statusSurface =
         entry.granted ? semantics.successSurface : semantics.upcomingSurface;
+    final pillBackground =
+        entry.granted ? semantics.darkSurface : semantics.upcomingSurface;
+    final pillForeground = entry.granted ? Colors.white : semantics.upcoming;
     final statusIcon = entry.granted
         ? Icons.check_circle_outline
         : Icons.warning_amber_rounded;
@@ -271,18 +278,18 @@ class _PermissionRow extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: ShapeDecoration(
-                  color: statusSurface,
+                  color: pillBackground,
                   shape: const StadiumBorder(),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(statusIcon, size: 14, color: statusColor),
+                    Icon(statusIcon, size: 14, color: pillForeground),
                     const SizedBox(width: 4),
                     Text(
                       statusText,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: statusColor,
+                        color: pillForeground,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -295,12 +302,15 @@ class _PermissionRow extends StatelessWidget {
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton.tonal(
+              child: FilledButton(
                 onPressed: onRequest,
                 style: FilledButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  shape: const StadiumBorder(),
                   minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
+                    horizontal: 18,
                     vertical: 8,
                   ),
                 ),
