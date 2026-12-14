@@ -79,8 +79,9 @@ void main() {
     expect(find.text('Masuk dengan SSO CeLOE'), findsOneWidget);
     expect(find.text('Token / QR'), findsOneWidget);
     expect(find.text('Kalender .ics'), findsOneWidget);
+    expect(find.text('CeLOE Telkom University'), findsOneWidget);
     expect(
-      find.text('Pantau semua tenggat CeLOE.'),
+      find.text('Pantau semua\ntugas CeLOE,\ntepat waktu', findRichText: true),
       findsOneWidget,
     );
   });
